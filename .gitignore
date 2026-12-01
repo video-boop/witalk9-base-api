@@ -17,3 +17,7 @@ venv/
 Thumbs.db
 .vscode/
 .idea/
+
+# local config snapshots
+tools/backup/snapshots/
+snapshots/

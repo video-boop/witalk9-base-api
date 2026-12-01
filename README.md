@@ -20,6 +20,7 @@ programmatically (gains, USB-audio routing, headset/group config, Bluetooth, and
 - 🐍 **Python client:** [`clients/python`](clients/python)
 - ⚡ **Examples:** [`examples/`](examples)
 - 🖼️ **Web UI gallery:** [`docs/GALLERY.md`](docs/GALLERY.md)
+- 💾 **Backup / restore:** [`tools/backup`](tools/backup)
 
 ---
 
