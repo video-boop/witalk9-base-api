@@ -19,6 +19,7 @@ programmatically (gains, USB-audio routing, headset/group config, Bluetooth, and
 - 🔌 **OpenAPI spec:** [`openapi.yaml`](openapi.yaml)
 - 🐍 **Python client:** [`clients/python`](clients/python)
 - ⚡ **Examples:** [`examples/`](examples)
+- 🖼️ **Web UI gallery:** [`docs/GALLERY.md`](docs/GALLERY.md)
 
 ---
 
