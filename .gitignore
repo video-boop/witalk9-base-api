@@ -1,0 +1,19 @@
+# Never commit vendor firmware or captured device dumps
+*.tar.gz
+*.dfu
+*.swu
+live-state*.json
+md5sum.txt
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,169 @@
+openapi: 3.1.0
+info:
+  title: Saramonic WiTalk9 Base — Unofficial HTTP API
+  version: "1.0.0"
+  description: >
+    Reverse-engineered HTTP API served by the Saramonic WiTalk9 wireless intercom base
+    station. Unofficial; not affiliated with Saramonic. The device exposes a single primary
+    endpoint that returns the full device state on GET and merges a partial state object on
+    POST. Documented against firmware device_firmware_current_version [1,26,0] (web UI V66.0).
+  license:
+    name: MIT
+servers:
+  - url: http://{baseIp}
+    variables:
+      baseIp:
+        default: 192.168.0.60
+        description: IP address of the base station on your network
+paths:
+  /cgi-bin/webd.cgi:
+    get:
+      summary: Read full device state
+      operationId: getState
+      responses:
+        "200":
+          description: Complete device state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/State" }
+    post:
+      summary: Apply a partial state change
+      description: >
+        Send a partial object containing only the domain(s)/field(s) to change. The device
+        merges it into current state. No authentication is enforced by the server.
+      operationId: setState
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PartialState" }
+            examples:
+              rename:
+                value: { "device_name": "STAGE-LEFT" }
+              outputGain:
+                value: { "line_param": { "output_gain_value": 45 } }
+              inputGain:
+                value: { "line_param": { "input_gain_value": 55 } }
+              usbRouting:
+                value: { "uac_param": { "uac_out_group_flags": [true,true,false,false,false,false,false,false] } }
+              bluetooth:
+                value: { "bluetooth_param": { "blueTooth_state": 1, "bluetooth_name": "WiTalk Base" } }
+              locateHeadset:
+                value: { "headset_find": { "id": 1, "flag": 1, "timeout": 60 } }
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                myfile:
+                  type: string
+                  format: binary
+                  description: Firmware/app bundle (e.g. update_app.tar.gz). MD5-verified, rollback on failure.
+      responses:
+        "200":
+          description: Updated state or status object
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/State" }
+  /cgi-bin/dockey.cgi:
+    get:
+      summary: Dock keyboard / headset-parameter relay (partial coverage)
+      operationId: getDockey
+      responses:
+        "200":
+          description: Dock/headset state
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+components:
+  schemas:
+    Ipv4:
+      type: array
+      minItems: 4
+      maxItems: 4
+      items: { type: integer, minimum: 0, maximum: 255 }
+      example: [192, 168, 0, 60]
+    Version:
+      type: array
+      minItems: 3
+      maxItems: 3
+      items: { type: integer }
+      example: [1, 26, 0]
+    Flags8:
+      type: array
+      minItems: 8
+      maxItems: 8
+      items: { type: boolean }
+    NetworkParam:
+      type: object
+      properties:
+        dhcp_state: { type: integer, enum: [0, 1], description: "1=DHCP, 0=static" }
+        ip_addr: { $ref: "#/components/schemas/Ipv4" }
+        subnetmask: { $ref: "#/components/schemas/Ipv4" }
+        gateway: { $ref: "#/components/schemas/Ipv4" }
+        user_name: { type: string }
+        user_password: { type: string, description: "Returned in plaintext" }
+    BluetoothParam:
+      type: object
+      properties:
+        blueTooth_state: { type: integer, enum: [0, 1] }
+        bluetooth_name: { type: string }
+    LineParam:
+      type: object
+      properties:
+        output_gain_value: { type: integer, minimum: 0, maximum: 100 }
+        input_gain_value: { type: integer, minimum: 0, maximum: 100 }
+        lineorder_mode: { type: integer }
+        line_out_group_flags: { $ref: "#/components/schemas/Flags8" }
+        line_in_group_flags: { $ref: "#/components/schemas/Flags8" }
+    UacParam:
+      type: object
+      properties:
+        uac_out_group_flags: { $ref: "#/components/schemas/Flags8" }
+        uac_in_group_flags: { $ref: "#/components/schemas/Flags8" }
+    Headset:
+      type: object
+      properties:
+        name: { type: string }
+        role_group_type: { type: integer }
+        chnnelA: { type: integer, description: "Channel A (device spelling)" }
+        chnnelB: { type: integer }
+        leader_sign: { type: integer, enum: [0, 1] }
+        audio_mode: { type: integer }
+        mute_state: { type: integer }
+        pair_state: { type: integer, enum: [0, 1] }
+        connect_state: { type: integer, enum: [0, 1] }
+        signal_rssi: { type: integer }
+        electric_quantity: { type: integer }
+        charge_state: { type: integer }
+        roam: { type: integer }
+        version: { $ref: "#/components/schemas/Version" }
+    HeadsetFind:
+      type: object
+      properties:
+        id: { type: integer }
+        flag: { type: integer, enum: [0, 1], description: "1=start locating, 0=stop" }
+        timeout: { type: integer, description: "Seconds" }
+    State:
+      type: object
+      description: Full device state (subset of documented fields; device returns more).
+      properties:
+        param_status: { type: integer }
+        server_status: { type: integer }
+        dockey_connected: { type: boolean }
+        network_param: { $ref: "#/components/schemas/NetworkParam" }
+        bluetooth_param: { $ref: "#/components/schemas/BluetoothParam" }
+        line_param: { $ref: "#/components/schemas/LineParam" }
+        uac_param: { $ref: "#/components/schemas/UacParam" }
+        device_name: { type: string }
+        headset:
+          type: array
+          items: { $ref: "#/components/schemas/Headset" }
+        headset_group_type: { type: integer }
+        device_firmware_current_version: { $ref: "#/components/schemas/Version" }
+        device_firmware_new_version: { $ref: "#/components/schemas/Version" }
+        reset_factory_stage: { type: integer }
+      additionalProperties: true
+    PartialState:
+      type: object
+      description: Any subset of State's domains/fields.
+      additionalProperties: true
