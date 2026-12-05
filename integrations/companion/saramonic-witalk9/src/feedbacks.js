@@ -1,0 +1,122 @@
+import { IO, deepEqual, getPack, isPackMuted, isPackOnline, isRouted, talkingToPack } from './api.js'
+
+const RED = 0xcc0000
+const GREEN = 0x007a33
+const YELLOW = 0xffc400
+const ORANGE = 0xff7a00
+const BLUE = 0x0055cc
+const GREY = 0x333333
+const WHITE = 0xffffff
+const BLACK = 0x000000
+
+export function UpdateFeedbacks(self) {
+	const packOption = { type: 'dropdown', id: 'pack', label: 'Pack', default: 1, choices: self.packChoices() }
+	const s = () => self.state
+
+	self.setFeedbackDefinitions({
+		pack_muted: {
+			type: 'boolean',
+			name: 'Pack: mic is muted',
+			defaultStyle: { bgcolor: RED, color: WHITE },
+			options: [packOption],
+			callback: ({ options }) => !!s() && isPackMuted(s(), Number(options.pack)),
+		},
+
+		pack_online: {
+			type: 'boolean',
+			name: 'Pack: online',
+			defaultStyle: { bgcolor: GREEN, color: WHITE },
+			showInvert: true,
+			options: [packOption],
+			callback: ({ options }) => !!s() && isPackOnline(s(), Number(options.pack)),
+		},
+
+		pack_low_battery: {
+			type: 'boolean',
+			name: 'Pack: low battery (while online)',
+			defaultStyle: { bgcolor: ORANGE, color: BLACK },
+			options: [packOption],
+			callback: ({ options }) => {
+				const pack = Number(options.pack)
+				const h = getPack(s(), pack)
+				if (!h || !isPackOnline(s(), pack)) return false
+				return h.electric_quantity <= (Number(self.config.battery_low ?? 1) || 0)
+			},
+		},
+
+		talking_to_pack: {
+			type: 'boolean',
+			name: 'Talk: private line to pack is active',
+			defaultStyle: { bgcolor: YELLOW, color: BLACK },
+			options: [packOption],
+			callback: ({ options }) => !!s() && talkingToPack(s()) === Number(options.pack),
+		},
+
+		call_active: {
+			type: 'boolean',
+			name: 'Talk: all-call / group call is active',
+			defaultStyle: { bgcolor: YELLOW, color: BLACK },
+			options: [
+				{
+					type: 'dropdown',
+					id: 'group',
+					label: 'Call',
+					default: 0,
+					choices: [
+						{ id: 0, label: 'Any call' },
+						{ id: 1, label: 'Everyone (group 1)' },
+						...Array.from({ length: 7 }, (_, i) => ({ id: i + 2, label: `Group ${i + 2}` })),
+					],
+				},
+			],
+			callback: ({ options }) => {
+				const g = s()?.call_ctrl?.broadcast_group || 0
+				return Number(options.group) === 0 ? g > 0 : g === Number(options.group)
+			},
+		},
+
+		routed: {
+			type: 'boolean',
+			name: 'Routing: group is on for input/output',
+			defaultStyle: { bgcolor: GREEN, color: WHITE },
+			options: [
+				{
+					type: 'dropdown',
+					id: 'io',
+					label: 'Input/output',
+					default: 'usb_out',
+					choices: Object.entries(IO).map(([id, io]) => ({ id, label: io.label })),
+				},
+				{
+					type: 'dropdown',
+					id: 'group',
+					label: 'Group',
+					default: 1,
+					choices: Array.from({ length: 8 }, (_, i) => ({ id: i + 1, label: `Group ${i + 1}` })),
+				},
+			],
+			callback: ({ options }) => !!s() && isRouted(s(), options.io, Number(options.group)),
+		},
+
+		scene_active: {
+			type: 'boolean',
+			name: 'Scene: base matches scene',
+			defaultStyle: { bgcolor: BLUE, color: WHITE },
+			options: [{ type: 'textinput', id: 'name', label: 'Scene name', default: 'show' }],
+			callback: async ({ options }) => {
+				if (!s()) return false
+				const scene = await self.loadScene(String(options.name).trim())
+				if (!scene) return false
+				return scene.meta.domains.every((d) => deepEqual(scene.state[d], s()[d]))
+			},
+		},
+
+		disconnected: {
+			type: 'boolean',
+			name: 'Base: not reachable',
+			defaultStyle: { bgcolor: GREY, color: WHITE },
+			options: [],
+			callback: () => !s(),
+		},
+	})
+}

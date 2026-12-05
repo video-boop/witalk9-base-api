@@ -23,7 +23,8 @@ programmatically (gains, USB-audio routing, headset/group config, Bluetooth, and
 - 💾 **Backup / restore:** [`tools/backup`](tools/backup)
 - 🎚️ **Scene recall (show presets):** [`tools/scenes`](tools/scenes)
 - 🗺️ **Roadmap & good first contributions:** [`ROADMAP.md`](ROADMAP.md)
-- 🔌 **Integrations (Companion, OSC, Home Assistant):** [`integrations/`](integrations)
+- 🎛️ **Bitfocus Companion module (Stream Deck):** [`integrations/companion`](integrations/companion)
+- 🔌 **More integrations (OSC, Home Assistant specs):** [`integrations/`](integrations)
 - 🧪 **Experiments (firmware / root):** [`EXPERIMENTS.md`](EXPERIMENTS.md)
 - 🔒 **Security / hardening:** [`SECURITY.md`](SECURITY.md)
 
@@ -129,7 +130,7 @@ the default password (`{"network_param":{"user_name":"admin","user_password":"�
 │   ├── SCHEMA.md             # Every state field documented
 │   ├── ARCHITECTURE.md       # How the device/API is built
 │   └── GALLERY.md            # Redacted web UI screenshots
-├── integrations/             # Companion / OSC / Home Assistant specs
+├── integrations/             # Companion module + OSC / Home Assistant specs
 ├── examples/
 │   ├── curl/                 # curl one-liners
 │   └── powershell/           # PowerShell scripts

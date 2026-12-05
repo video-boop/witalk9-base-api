@@ -52,10 +52,12 @@ as code.
 
 ## Tier 2 — Integrations (unlock whole ecosystems)
 
-### ⭐ Bitfocus Companion module
-The big one for broadcast. A Companion module lets **any** Stream Deck or show-control
-system drive the base — mute groups, recall scenes, ride gain, watch battery. This is how
-pro-AV gear gets adopted. Stubs in [`integrations/companion`](integrations/companion).
+### ✅ Bitfocus Companion module — shipped (v0.1.0)
+Mic kill per pack, hold-to-talk to one pack, all-call, gains, routing and scene recall,
+with live feedback and ready-made presets: [`integrations/companion`](integrations/companion).
+
+Follow-ups wanted: support for linked bases (master/slave), a battery/signal meter
+button style, and submitting the module to the official Bitfocus module list.
 
 ### OSC bridge (OSC → HTTP)
 Translate OSC messages to API POSTs so QLab, lighting desks, and show-control can trigger

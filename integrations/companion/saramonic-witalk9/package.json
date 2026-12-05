@@ -1,0 +1,28 @@
+{
+	"name": "saramonic-witalk9",
+	"version": "0.1.0",
+	"description": "Unofficial Bitfocus Companion module for the Saramonic WiTalk9 intercom base station",
+	"main": "src/main.js",
+	"type": "module",
+	"scripts": {
+		"format": "prettier -w .",
+		"package": "companion-module-build",
+		"test": "node test/live-test.mjs"
+	},
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/video-boop/witalk9-base-api.git"
+	},
+	"engines": {
+		"node": ">=22"
+	},
+	"dependencies": {
+		"@companion-module/base": "~2.1.3"
+	},
+	"devDependencies": {
+		"@companion-module/tools": "^3.2.1",
+		"prettier": "^3.3.0"
+	},
+	"prettier": "@companion-module/tools/.prettierrc.json"
+}

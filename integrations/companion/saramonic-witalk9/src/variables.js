@@ -1,0 +1,66 @@
+import { IO, PACK_COUNT, getGain, getPack, talkingToPack } from './api.js'
+
+export function UpdateVariableDefinitions(self) {
+	const defs = {
+		base_name: { name: 'Base name' },
+		firmware: { name: 'Base firmware' },
+		connected: { name: 'Base reachable (true/false)' },
+		talk_pack: { name: 'Pack being talked to privately (0 = none)' },
+		talk_pack_name: { name: 'Name of pack being talked to' },
+		call_group: { name: 'All-call / group call active (0 = none, 1 = everyone)' },
+		packs_online: { name: 'Number of packs online' },
+		last_scene: { name: 'Last scene recalled from Companion' },
+	}
+	for (const [id, io] of Object.entries(IO)) {
+		if (io.gain) defs[`gain_${id}`] = { name: `Gain: ${io.label}` }
+	}
+	for (let n = 1; n <= PACK_COUNT; n++) {
+		defs[`pack_${n}_name`] = { name: `Pack ${n}: name` }
+		defs[`pack_${n}_status`] = { name: `Pack ${n}: LIVE / MUTED / OFFLINE / UNPAIRED` }
+		defs[`pack_${n}_online`] = { name: `Pack ${n}: online (true/false)` }
+		defs[`pack_${n}_muted`] = { name: `Pack ${n}: mic muted (true/false)` }
+		defs[`pack_${n}_battery`] = { name: `Pack ${n}: battery level (0-4, blank when offline)` }
+		defs[`pack_${n}_rssi`] = { name: `Pack ${n}: signal level (0-5, blank when offline)` }
+	}
+	self.setVariableDefinitions(defs)
+}
+
+export function UpdateVariableValues(self) {
+	const s = self.state
+	const v = { connected: !!s, last_scene: self.lastScene || '' }
+	if (s) {
+		v.base_name = s.device_name
+		v.firmware = (s.device_firmware_current_version || []).join('.')
+		const talk = talkingToPack(s)
+		v.talk_pack = talk
+		v.talk_pack_name = talk ? packName(s, talk) : ''
+		v.call_group = s.call_ctrl?.broadcast_group || 0
+		v.packs_online = (s.headset || []).filter((h) => h.connect_state === 1).length
+		for (const [id, io] of Object.entries(IO)) {
+			if (io.gain) v[`gain_${id}`] = getGain(s, id)
+		}
+	}
+	for (let n = 1; n <= PACK_COUNT; n++) {
+		const h = getPack(s, n)
+		v[`pack_${n}_name`] = s ? packName(s, n) : `Pack ${n}`
+		v[`pack_${n}_online`] = h?.connect_state === 1
+		v[`pack_${n}_muted`] = h?.mute_state === 1
+		v[`pack_${n}_battery`] = h?.connect_state === 1 ? h.electric_quantity : ''
+		v[`pack_${n}_rssi`] = h?.connect_state === 1 ? h.signal_rssi : ''
+		v[`pack_${n}_status`] = !h
+			? ''
+			: h.pair_state !== 1
+				? 'UNPAIRED'
+				: h.connect_state !== 1
+					? 'OFFLINE'
+					: h.mute_state === 1
+						? 'MUTED'
+						: 'LIVE'
+	}
+	self.setVariableValues(v)
+}
+
+function packName(state, n) {
+	const h = getPack(state, n)
+	return h?.name ? h.name : `Pack ${n}`
+}

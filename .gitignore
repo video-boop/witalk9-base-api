@@ -22,3 +22,8 @@ Thumbs.db
 tools/backup/snapshots/
 tools/scenes/scenes/
 snapshots/
+
+# Node / Companion module build output
+node_modules/
+integrations/companion/saramonic-witalk9/pkg/
+*.tgz

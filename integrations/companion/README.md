@@ -1,74 +1,89 @@
-# Bitfocus Companion module (stub)
+# Bitfocus Companion module
 
-A [Bitfocus Companion](https://bitfocus.io/companion) module would let any Stream Deck or
-show-control system drive the WiTalk9 base over its HTTP API — tactile buttons with live
-color/text feedback. This is the highest-leverage integration for live production.
+An unofficial [Bitfocus Companion](https://bitfocus.io/companion) module for the WiTalk9
+base: Stream Deck buttons for mic kill per pack, hold-to-talk to one pack, all-call,
+gains, routing and scene recall, with live colour feedback. Source is in
+[`saramonic-witalk9/`](saramonic-witalk9).
 
-**Status:** not built yet. This is a spec to build against. Claim it with a
-`[claim] companion module` issue.
+**Status:** working, v0.1.0. Tested end to end against a live base (firmware 1.26.0) with
+an online pack, and builds as a Companion package. Needs Companion 4.1 or later
+(module API 2.x, node22 runtime); developed against Companion 5.0.6.
 
-## Why Companion fits this device especially well
+## Install
 
-The API is a read/modify/read loop with per-headset and per-group state, which maps cleanly
-onto Companion's model: **actions** (POST a change), **feedbacks** (color a button from
-polled GET state), and **variables** (show battery/RSSI on the button).
+### Option A: import the package (easiest)
 
-## Proposed actions
+1. Build it, or use a released `saramonic-witalk9-<version>.tgz`:
+   ```
+   cd saramonic-witalk9
+   npm install
+   npx companion-module-build
+   ```
+2. In Companion, open **Modules**, choose **Import module package**, and pick the `.tgz`.
+3. Go to **Connections**, add **Saramonic WiTalk9**, and enter the base's IP.
 
-| Action | API basis | Status |
-|---|---|---|
-| **Mic kill / restore (one pack)** — remote mute of a single headset | `headset[]` array write, `mute_state` 0/1 | ✅ mechanism confirmed; slot indexing to verify on a live pack |
-| **Mute / isolate a group** | `*_group_flags` arrays (drop a group from an output) | ✅ confirmed writable |
-| **Private call to one pack** — talk to just "Camera 2" from the PC | `call_ctrl.single_device` | ✅ confirmed writable |
-| **All-call / broadcast** | `call_ctrl.broadcast_group` | ✅ confirmed writable |
-| **Recall scene / preset** | full-layout POST (see `ROADMAP.md` scene recall) | ✅ confirmed pattern |
-| **Ride gain up/down** | `line_param` / `call_voice` gain fields (0–100) | ✅ confirmed writable |
-| **Locate a pack** (beep/flash to find who has it) | `headset_find` `{id,flag,timeout}` | ✅ confirmed |
-| **Re-route a group** to/from USB, 4-wire, or 3.5mm | `uac_*_group_flags`, `line_*_group_flags`, `call_voice *_group_flags` | ✅ confirmed writable |
+### Option B: developer module (for working on the code)
 
-## Confirmed API shapes (probed against a live base, firmware 1.26.0, 2026-12-04)
+1. In Companion's launcher, open the cog (Advanced Settings). Under **Developer**, set the
+   developer modules folder to this `integrations/companion` folder (the folder that
+   *contains* `saramonic-witalk9`), and turn on **Enable Developer Modules**.
+2. Run `npm install` in `saramonic-witalk9/`.
+3. The module appears under **Connections**, and Companion reloads it when files change.
 
-**Talk to one pack (private line):**
+## What you get
+
+See [`saramonic-witalk9/companion/HELP.md`](saramonic-witalk9/companion/HELP.md) for the
+full list of actions, feedbacks, variables and presets. Highlights:
+
+- **Mic kill:** one button per pack. Green = live, red = muted, grey = offline.
+- **Hold to talk:** private line from the base to one pack while held. Turns yellow while
+  talking.
+- **All-call / group call:** hold to talk to everyone or to a group.
+- **Scenes:** recall `show`, `rehearsal` and `break` layouts. Same file format as
+  [`tools/scenes`](../../tools/scenes).
+
+## Protocol notes (confirmed against a live base)
+
+**Talk to one pack:**
+
 ```json
-POST /cgi-bin/webd.cgi   {"call_ctrl":{"single_device":<packId>}}
+{"call_ctrl":{"broadcast_group":0,"single_device":<id>}}
 ```
-Accepts an arbitrary pack id (stored verbatim, no clamping). All-call:
+
+`<id>` is the pack number (1-16) for a **leader** pack (`leader_sign` 1), and pack
+number + 16 for any other pack. This matches the base's own web console. Send `0` to stop.
+
+**All-call / group call:**
+
 ```json
-POST /cgi-bin/webd.cgi   {"call_ctrl":{"broadcast_group":<group>}}
+{"call_ctrl":{"broadcast_group":<group>,"single_device":0}}
 ```
-Set back to `0` to clear.
 
-**Mic kill / mute one pack** — the base expects the `headset` **array**, not a partial by
-id. The web app sends a **position-indexed, sparse** array: `null` in a slot means "leave
-unchanged"; the target slot carries an object with `mute_state` (`0` = live, `1` = muted)
-plus its identity fields. Observed shape:
+Group `1` is everyone. Send `0` to stop.
+
+**Mic kill:** the base takes the whole 16-slot `headset` array. Put `null` in every slot
+you aren't changing, and put the full record in the target slot with `mute_state` set to
+`1` (muted) or `0` (live):
+
 ```json
-POST /cgi-bin/webd.cgi
-{"headset":[ null, {"mute_state":1,"role_group_type":0,"leader_sign":1,
-  "chnnelA":1,"chnnelB":2,"audio_mode":2,"name":""}, null, ... ]}
+{"headset":[null, null, null,
+  {"role_group_type":0,"leader_sign":0,"chnnelA":0,"chnnelB":2,"audio_mode":2,
+   "name":"Control","mute_state":1},
+  null, null, null, null, null, null, null, null, null, null, null, null]}
 ```
-> ⚠️ **To verify before shipping:** whether slot position is indexed against the full
-> 16-slot roster or per-group, and the exact null-padding. The live mute control is
-> *disabled while a pack is offline*, so capture one real mute from a powered-on pack to
-> confirm indexing. A wrong-length/wrong-position array risks disturbing the roster — always
-> snapshot first (`tools/backup`).
 
-## Proposed feedbacks (button state from polled GET)
+Slot position = pack number - 1. Confirmed on an online pack: only the target pack's
+mute changes.
 
-- Button **red when a pack/group is muted**, green when live.
-- Button **flashes on low battery** or when a pack goes offline (`connect_state`,
-  `electric_quantity`).
-- Text shows pack **name + battery + RSSI**.
+**Locate a pack:** `{"headset_find":{"id":<pack number>,"flag":1,"timeout":60}}`. Use
+`flag` 0 and `timeout` 0 to stop.
 
-## Proposed variables
+**Pack levels:** `electric_quantity` is a battery level 0-4 and `signal_rssi` a signal
+level 0-5. Both read 0 while the pack is offline.
 
-`$(witalk:pack_<id>_battery)`, `_rssi`, `_online`, `_muted`, `$(witalk:gain_4wire_out)`, etc.
+## Testing
 
-## Implementation notes
-
-- Base module on `companion-module-base`; poll `GET /cgi-bin/webd.cgi` every 1–2 s for
-  feedback state.
-- All control is `POST` of a partial `{domain:{...}}` — see [`../../docs/API.md`](../../docs/API.md).
-- Config fields: base IP, poll interval, optional proxy/auth (see [`../../SECURITY.md`](../../SECURITY.md)).
-- Confirm the per-headset mute and `call_ctrl` POST shapes against a real unit before
-  shipping — track findings in this folder.
+`npm test` (or `node test/live-test.mjs <baseIp>`) runs the real module class against a
+base without Companion. It presses every kind of action, checks feedbacks and variables,
+and puts the base back exactly as it found it. It briefly mutes the first online pack and
+opens a private line to it, so don't run it during a show.
