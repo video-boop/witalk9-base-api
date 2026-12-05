@@ -21,6 +21,10 @@ programmatically (gains, USB-audio routing, headset/group config, Bluetooth, and
 - ⚡ **Examples:** [`examples/`](examples)
 - 🖼️ **Web UI gallery:** [`docs/GALLERY.md`](docs/GALLERY.md)
 - 💾 **Backup / restore:** [`tools/backup`](tools/backup)
+- 🗺️ **Roadmap & good first contributions:** [`ROADMAP.md`](ROADMAP.md)
+- 🔌 **Integrations (Companion, OSC, Home Assistant):** [`integrations/`](integrations)
+- 🧪 **Experiments (firmware / root):** [`EXPERIMENTS.md`](EXPERIMENTS.md)
+- 🔒 **Security / hardening:** [`SECURITY.md`](SECURITY.md)
 
 ---
 
@@ -115,14 +119,21 @@ the default password (`{"network_param":{"user_name":"admin","user_password":"�
 .
 ├── README.md
 ├── LICENSE
+├── ROADMAP.md                # Contribution ideas (API-level, safe)
+├── EXPERIMENTS.md            # Firmware / root experiments (risky)
+├── SECURITY.md               # Auth caveats + hardening recipe
 ├── openapi.yaml              # OpenAPI 3.1 spec
 ├── docs/
 │   ├── API.md                # Full endpoint + domain reference
 │   ├── SCHEMA.md             # Every state field documented
-│   └── ARCHITECTURE.md       # How the device/API is built
+│   ├── ARCHITECTURE.md       # How the device/API is built
+│   └── GALLERY.md            # Redacted web UI screenshots
+├── integrations/             # Companion / OSC / Home Assistant specs
 ├── examples/
 │   ├── curl/                 # curl one-liners
 │   └── powershell/           # PowerShell scripts
+├── tools/
+│   └── backup/               # Snapshot / restore (PowerShell)
 └── clients/
     └── python/               # `witalk` Python client + examples
 ```
