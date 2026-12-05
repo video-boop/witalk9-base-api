@@ -23,6 +23,7 @@ programmatically (gains, USB-audio routing, headset/group config, Bluetooth, and
 - 🖼️ **Web UI gallery:** [`docs/GALLERY.md`](docs/GALLERY.md)
 - 💾 **Backup / restore:** [`tools/backup`](tools/backup)
 - 🎚️ **Scene recall (show presets):** [`tools/scenes`](tools/scenes)
+- 📈 **Headset logger (range, roaming, battery tests):** [`tools/logger`](tools/logger)
 - 🗺️ **Roadmap & good first contributions:** [`ROADMAP.md`](ROADMAP.md)
 - 🎛️ **Bitfocus Companion module (Stream Deck):** [`integrations/companion`](integrations/companion) · [download v0.2.0](https://github.com/video-boop/witalk9-base-api/releases/tag/companion-v0.2.0)
 - 🔌 **More integrations (OSC, Home Assistant specs):** [`integrations/`](integrations)
@@ -138,6 +139,7 @@ the default password (`{"network_param":{"user_name":"admin","user_password":"�
 │   └── powershell/           # PowerShell scripts
 ├── tools/
 │   ├── backup/               # Snapshot / restore (PowerShell)
+│   ├── logger/               # Headset signal / battery / dropout logger (PowerShell)
 │   └── scenes/               # Named scene save / recall (PowerShell)
 └── clients/
     └── python/               # `witalk` Python client + examples

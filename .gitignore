@@ -21,6 +21,7 @@ Thumbs.db
 # local config snapshots
 tools/backup/snapshots/
 tools/scenes/scenes/
+tools/logger/logs/
 snapshots/
 
 # Node / Companion module build output
