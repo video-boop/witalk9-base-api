@@ -13,7 +13,9 @@ two online packs, and builds as a Companion package. Needs Companion 4.1 or late
 
 ### Option A: import the package (easiest)
 
-1. Build it, or use a released `saramonic-witalk9-<version>.tgz`:
+1. Download `saramonic-witalk9-<version>.tgz` from the
+   [latest release](https://github.com/video-boop/witalk9-base-api/releases/tag/companion-v0.2.0),
+   or build it yourself:
    ```
    cd saramonic-witalk9
    npm install
