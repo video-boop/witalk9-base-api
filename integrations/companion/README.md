@@ -73,7 +73,8 @@ you aren't changing, and put the full record in the target slot with `mute_state
 ```
 
 Slot position = pack number - 1. Confirmed on an online pack: only the target pack's
-mute changes.
+mute changes, and the headset's own mute light follows each change within about a
+second.
 
 **Locate a pack:** `{"headset_find":{"id":<pack number>,"flag":1,"timeout":60}}`. Use
 `flag` 0 and `timeout` 0 to stop.
