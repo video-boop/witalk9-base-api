@@ -162,6 +162,94 @@ try {
 	await press('all_call', { group: 1, mode: 'stop' })
 	check((await base()).call_ctrl.broadcast_group === 0, 'all-call stops')
 
+	// ---- director kill / restore ----
+	const muteMap = (st) => st.headset.map((h) => h.mute_state)
+	const m_before = muteMap(await base())
+	await press('kill', { scope: 'all', keep_leaders: true, keep: [], mode: 'kill' })
+	s = await base()
+	const expectKilled = before.headset.map((h, i) => (h.pair_state === 1 && !(h.leader_sign === 1) ? 1 : m_before[i]))
+	check(deepEqual(muteMap(s), expectKilled), `kill all: every paired non-leader pack muted [${muteMap(s)}]`)
+	check(
+		(await fb('kill_active', {})) === true && host_.values.kill_active === true,
+		'kill_active feedback + variable on',
+	)
+	check(
+		before.headset.every((h, i) => h.leader_sign !== 1 || s.headset[i].mute_state === m_before[i]),
+		'leader pack (director) left alone',
+	)
+	await press('kill', { scope: 'all', keep_leaders: true, keep: [], mode: 'restore' })
+	check(deepEqual(muteMap(await base()), m_before), `restore puts every mic back as it was [${m_before}]`)
+	check((await fb('kill_active', {})) === false, 'kill_active off after restore')
+
+	// keep a specific pack live
+	await press('kill', { scope: 'all', keep_leaders: true, keep: [P], mode: 'kill' })
+	check((await base()).headset[P - 1].mute_state === m_before[P - 1], `"keep pack ${P}" leaves it as it was`)
+	await press('kill', { scope: 'all', mode: 'restore' })
+	check(deepEqual(muteMap(await base()), m_before), 'restored after keep-pack kill')
+
+	// kill a role (the role pack P is in) and restore
+	const roleT = before.headset[P - 1].role_group_type
+	await press('kill', { scope: `role:${roleT}`, keep_leaders: true, keep: [], mode: 'toggle' })
+	s = await base()
+	const roleOk = before.headset.every((h, i) => {
+		const inRole = h.pair_state === 1 && h.role_group_type === roleT && h.leader_sign !== 1
+		return inRole ? s.headset[i].mute_state === 1 : s.headset[i].mute_state === m_before[i]
+	})
+	check(roleOk, `kill role ${roleT} mutes only that role's packs`)
+	await press('kill', { scope: `role:${roleT}`, mode: 'toggle' })
+	check(deepEqual(muteMap(await base()), m_before), 'role kill toggled back off')
+
+	// director talk: press and release
+	await press('director_talk', { keep_leaders: true, keep: [], mode: 'start' })
+	s = await base()
+	check(
+		s.call_ctrl.broadcast_group === 1 && s.headset[P - 1].mute_state === 1,
+		'director talk: all-call open and mics killed',
+	)
+	await press('director_talk', { mode: 'stop' })
+	s = await base()
+	check(
+		s.call_ctrl.broadcast_group === 0 && deepEqual(muteMap(s), m_before),
+		'director talk release: call closed, mics restored',
+	)
+
+	// ---- pack health ----
+	await inst.poll()
+	const lowPacks = before.headset
+		.map((h, i) => (h.connect_state === 1 && h.electric_quantity <= 1 ? i + 1 : 0))
+		.filter(Boolean)
+	for (const n of lowPacks) {
+		check(
+			inst.packAlerts(n).includes('LOW BATT'),
+			`pack ${n} (battery ${before.headset[n - 1].electric_quantity}/4) flagged LOW BATT`,
+		)
+		check((await fb('pack_alert', { pack: n, flash: false })) === true, `pack_alert on for pack ${n}`)
+		inst.blinkOn = false
+		const off = await fb('pack_alert', { pack: n, flash: true })
+		inst.blinkOn = true
+		const on = await fb('pack_alert', { pack: n, flash: true })
+		check(off === false && on === true, `pack ${n} button flashes (off/on with the blink)`)
+	}
+	check(lowPacks.length === 0 || host_.values.alert_text.startsWith('P'), `alert_text = "${host_.values.alert_text}"`)
+	// simulate pack P dropping offline, then coming back
+	const dropped = structuredClone(await base())
+	dropped.headset[P - 1].connect_state = 0
+	inst.applyState(dropped)
+	check(
+		inst.packAlerts(P).includes('LOST') && host_.values[`pack_${P}_alert`].includes('LOST'),
+		`simulated drop: pack ${P} LOST`,
+	)
+	check(
+		host_.logs.some((l) => l.includes('dropped offline')),
+		'drop written to the log',
+	)
+	inst.acknowledgeAlerts()
+	check(!inst.packAlerts(P).includes('LOST'), 'acknowledge clears LOST')
+	inst.applyState(dropped)
+	check(!inst.packAlerts(P).includes('LOST'), 'acknowledged pack does not re-alert while still offline')
+	await inst.poll()
+	check(!inst.packAlerts(P).includes('LOST'), `pack ${P} back online: no LOST alert`)
+
 	// ---- scenes ----
 	await press('scene_save', { name: 'jsmade', roles: false })
 	const saved = JSON.parse(await fs.readFile(path.join(tmpScenes, 'jsmade.json'), 'utf8'))

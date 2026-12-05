@@ -25,6 +25,9 @@ on a trusted network.
 | Talk: stop all talk / calls | Ends any private talk or call |
 | Gain: set / nudge | 4-wire in/out, 3.5mm mic/out (0-100). USB has no gain on the base |
 | Routing: group to input/output | Turn a group on/off for 4-wire, 3.5mm or USB in/out |
+| Director: kill mics / restore | Mute every pack, one role (e.g. Production) or one group, keeping leader packs and any packs you pick live. Restore unmutes exactly the packs that were live before |
+| Director: kill everyone and talk to all | Hold button: press kills every mic except the director and opens an all-call; release closes the call and restores the mics |
+| Pack health: acknowledge alerts | Clears "lost pack" alerts |
 | Pack: locate | Make a pack signal for 60 s so you can find it |
 | Scene: save / recall | Save or apply a named layout of gains and routing |
 | Refresh state | Read the base now instead of waiting for the next poll |
@@ -32,19 +35,43 @@ on a trusted network.
 ## Feedbacks
 
 Pack mic muted, pack online, pack low battery, private talk active, call active, group
-routed, scene active, base not reachable.
+routed, scene active, kill active, base not reachable, and two flashing ones: **pack needs
+attention** and **any pack needs attention**.
+
+## Pack health
+
+A pack needs attention when it is:
+
+- **LOST**: it was online and dropped offline. Stays on until it comes back or you
+  acknowledge it.
+- **LOW BATT**: battery level at or below the threshold in the connection settings
+  (default 1 of 4).
+- **WEAK SIG**: signal level at or below the threshold (default 1 of 5; 0 turns it off).
+
+Mic-kill preset buttons flash orange and show the problem on their third line. The
+**HEALTH** preset shows `ALL OK` or the first problem (for example `P2 LOW BATT +1`) and
+flashes while anything is wrong; press it to acknowledge lost packs. Each change is also
+written to the connection log.
+
+## Director kill
+
+All kill buttons share one memory of who was live, so any restore puts back everything
+that any kill muted. A pack you unmute by hand while a kill is on stays unmuted.
 
 ## Variables
 
 `base_name`, `firmware`, `connected`, `packs_online`, `talk_pack`, `talk_pack_name`,
-`call_group`, `last_scene`, `gain_4w_in`, `gain_4w_out`, `gain_35_mic`, `gain_35_out`, and
-for each pack 1-16: `pack_N_name`, `pack_N_status` (LIVE / MUTED / OFFLINE / UNPAIRED),
-`pack_N_online`, `pack_N_muted`, `pack_N_battery` (0-4), `pack_N_rssi` (0-5).
+`call_group`, `last_scene`, `alert_text`, `alert_count`, `kill_active`, `gain_4w_in`,
+`gain_4w_out`, `gain_35_mic`, `gain_35_out`, and for each pack 1-16: `pack_N_name`,
+`pack_N_status` (LIVE / MUTED / OFFLINE / UNPAIRED), `pack_N_alert`, `pack_N_online`,
+`pack_N_muted`, `pack_N_battery` (0-4), `pack_N_rssi` (0-5).
 
 ## Presets
 
-Ready-made buttons for mic kill and hold-to-talk on every pack, all-call and group calls,
-gain up/down, USB routing per group, and scene recall for `show`, `rehearsal` and `break`.
+Ready-made buttons: Director (kill all, director talk, restore, kill Directing, kill
+Production), pack HEALTH, mic kill and hold-to-talk on every pack, all-call and group
+calls, gain up/down, USB routing per group, and scene recall for `show`, `rehearsal` and
+`break`.
 
 ## Scenes
 

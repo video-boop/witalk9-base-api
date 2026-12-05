@@ -1,6 +1,6 @@
 {
 	"name": "saramonic-witalk9",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "Unofficial Bitfocus Companion module for the Saramonic WiTalk9 intercom base station",
 	"main": "src/main.js",
 	"type": "module",

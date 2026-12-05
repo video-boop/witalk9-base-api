@@ -6,6 +6,9 @@ import {
 	WiTalkClient,
 	PACK_COUNT,
 	getPack,
+	muteManyBody,
+	packInScope,
+	scopeLabel,
 	isValidSceneName,
 	parseSceneFile,
 	sceneDiffDomains,
@@ -28,6 +31,14 @@ export default class WiTalkInstance extends InstanceBase {
 		this.packNamesKey = ''
 		this.sceneCache = new Map()
 		this.lastScene = ''
+		// pack health
+		this.blinkOn = false
+		this.blinkTimer = null
+		this.seenOnline = new Set() // packs seen online since start / last acknowledge
+		this.lostPacks = new Set() // packs that dropped offline after being seen online
+		this.lowBattPacks = new Set()
+		// director kill: mute state of each pack before kill-all, so it can be put back
+		this.killSnapshot = null
 	}
 
 	async init(config) {
@@ -78,6 +89,15 @@ export default class WiTalkInstance extends InstanceBase {
 				width: 6,
 			},
 			{
+				type: 'number',
+				id: 'weak_signal',
+				label: 'Weak signal at or below (pack signal level, 0-5; 0 = off)',
+				default: 1,
+				min: 0,
+				max: 5,
+				width: 6,
+			},
+			{
 				type: 'textinput',
 				id: 'scene_dir',
 				label: 'Scene folder (blank = WiTalkScenes in your user folder)',
@@ -99,11 +119,18 @@ export default class WiTalkInstance extends InstanceBase {
 		this.updateStatus(InstanceStatus.Connecting)
 		this.poll()
 		this.timer = setInterval(() => this.poll(), Math.max(250, Number(this.config.poll_ms) || 1000))
+		// Flash alert buttons twice a second while anything needs attention.
+		this.blinkTimer = setInterval(() => {
+			this.blinkOn = !this.blinkOn
+			if (this.blinkOn || this.allAlerts().length) this.checkFeedbacks('pack_alert', 'any_alert')
+		}, 500)
 	}
 
 	stop() {
 		if (this.timer) clearInterval(this.timer)
+		if (this.blinkTimer) clearInterval(this.blinkTimer)
 		this.timer = null
+		this.blinkTimer = null
 	}
 
 	async poll() {
@@ -133,13 +160,123 @@ export default class WiTalkInstance extends InstanceBase {
 			)
 		}
 		// Pack names appear in dropdowns and preset names, so rebuild those when they change.
-		const key = state.headset?.map((h) => `${h.name}|${h.pair_state}`).join(',') ?? ''
+		const key = state.headset?.map((h) => `${h.name}|${h.pair_state}|${h.role_group_type}`).join(',') ?? ''
 		if (key !== this.packNamesKey) {
 			this.packNamesKey = key
 			this.rebuildDefinitions()
 		}
+		this.trackHealth(state)
 		UpdateVariableValues(this)
 		this.checkAllFeedbacks()
+	}
+
+	// ---------- pack health ----------
+
+	trackHealth(state) {
+		const low = Number(this.config.battery_low ?? 1)
+		for (let n = 1; n <= PACK_COUNT; n++) {
+			const h = getPack(state, n)
+			if (!h) continue
+			const label = this.packLabel(n)
+			if (h.connect_state === 1) {
+				if (this.lostPacks.delete(n)) this.log('info', `${label} is back online`)
+				this.seenOnline.add(n)
+				const isLow = h.electric_quantity <= low
+				if (isLow && !this.lowBattPacks.has(n)) this.log('warn', `${label} battery low (${h.electric_quantity}/4)`)
+				if (isLow) this.lowBattPacks.add(n)
+				else this.lowBattPacks.delete(n)
+			} else {
+				this.lowBattPacks.delete(n)
+				if (this.seenOnline.has(n) && h.pair_state === 1 && !this.lostPacks.has(n)) {
+					this.lostPacks.add(n)
+					this.log('warn', `${label} dropped offline`)
+				}
+			}
+		}
+	}
+
+	// Problems for one pack, most urgent first: 'LOST', 'LOW BATT', 'WEAK SIG'.
+	packAlerts(n) {
+		const h = getPack(this.state, n)
+		const out = []
+		if (this.lostPacks.has(n)) out.push('LOST')
+		if (h?.connect_state === 1) {
+			if (this.lowBattPacks.has(n)) out.push('LOW BATT')
+			const weak = Number(this.config.weak_signal ?? 1)
+			if (weak > 0 && h.signal_rssi <= weak) out.push('WEAK SIG')
+		}
+		return out
+	}
+
+	allAlerts() {
+		if (!this.state) return []
+		const out = []
+		for (let n = 1; n <= PACK_COUNT; n++) for (const text of this.packAlerts(n)) out.push({ pack: n, text })
+		return out
+	}
+
+	// Clear "lost" alerts. Packs that are offline now won't alert again until they've been back online.
+	acknowledgeAlerts() {
+		this.lostPacks.clear()
+		this.seenOnline = new Set(
+			(this.state?.headset || []).map((h, i) => (h.connect_state === 1 ? i + 1 : 0)).filter(Boolean),
+		)
+		UpdateVariableValues(this)
+		this.checkFeedbacks('pack_alert', 'any_alert')
+		this.log('info', 'Pack alerts acknowledged')
+	}
+
+	// ---------- director kill ----------
+
+	// Mute every paired pack in scope except the kept ones. Remembers what each pack was,
+	// so restoreKill() can put back exactly what was live.
+	// scope: 'all', 'role:<type>' (a role section, e.g. Production) or 'group:<n>'.
+	async killAll({ scope = 'all', keepLeaders = true, keep = [] } = {}) {
+		const state = await this.freshState()
+		const keepSet = new Set((keep || []).map(Number))
+		const changes = {}
+		const snapshot = { ...(this.killSnapshot || {}) }
+		state.headset.forEach((h, i) => {
+			const n = i + 1
+			if (h.pair_state !== 1 || keepSet.has(n)) return
+			if (keepLeaders && h.leader_sign === 1) return
+			if (!packInScope(h, scope)) return
+			if (!(n in snapshot)) snapshot[n] = h.mute_state
+			if (h.mute_state !== 1) changes[n] = true
+		})
+		this.killSnapshot = snapshot
+		if (Object.keys(changes).length) await this.client.post(muteManyBody(state, changes))
+		await this.poll()
+		this.log('warn', `Kill (${scopeLabel(state, scope)}): muted ${Object.keys(changes).length} pack(s)`)
+	}
+
+	// Director-only talk: press = kill everyone except the kept packs and open an all-call;
+	// release = end the call and put back whoever was live. If a kill was already on before
+	// the press, the release leaves it on.
+	async directorTalkStart(opts) {
+		this.directorOwnsKill = this.killSnapshot === null
+		await this.killAll({ scope: 'all', ...opts })
+		await this.send({ call_ctrl: { broadcast_group: 1, single_device: 0 } })
+	}
+
+	async directorTalkStop() {
+		await this.send({ call_ctrl: { broadcast_group: 0, single_device: 0 } })
+		if (this.directorOwnsKill) await this.restoreKill()
+		this.directorOwnsKill = false
+	}
+
+	async restoreKill() {
+		const snap = this.killSnapshot
+		this.killSnapshot = null
+		if (!snap) return
+		const state = await this.freshState()
+		const changes = {}
+		for (const [n, was] of Object.entries(snap)) {
+			if (was === 0 && getPack(state, Number(n))?.mute_state === 1) changes[n] = false
+		}
+		if (Object.keys(changes).length) await this.client.post(muteManyBody(state, changes))
+		await this.poll()
+		this.log('info', `Kill released: ${Object.keys(changes).length} pack(s) back live`)
 	}
 
 	rebuildDefinitions() {

@@ -65,11 +65,60 @@ export function isPackOnline(state, pack) {
 // Mute or unmute one pack. The base takes the whole 16-slot roster array, with null in
 // every slot that should stay as it is (confirmed on firmware 1.26.0).
 export function muteBody(state, pack, muted) {
-	const target = getPack(state, pack)
-	if (!target) throw new Error(`No headset slot ${pack}`)
-	const slot = Object.fromEntries(HEADSET_WRITE_FIELDS.map((f) => [f, target[f]]))
-	slot.mute_state = muted ? 1 : 0
-	return { headset: state.headset.map((_, i) => (i === pack - 1 ? slot : null)) }
+	return muteManyBody(state, { [pack]: muted })
+}
+
+// Mute/unmute several packs in one request: changes = { packNumber: true(mute)/false(live) }.
+export function muteManyBody(state, changes) {
+	const headset = state.headset.map(() => null)
+	for (const [p, muted] of Object.entries(changes)) {
+		const target = getPack(state, Number(p))
+		if (!target) throw new Error(`No headset slot ${p}`)
+		const slot = Object.fromEntries(HEADSET_WRITE_FIELDS.map((f) => [f, target[f]]))
+		slot.mute_state = muted ? 1 : 0
+		headset[Number(p) - 1] = slot
+	}
+	return { headset }
+}
+
+// ---------- roles and kill scopes ----------
+
+// Role names as the base's English web UI shows them. Custom roles (pos_num > 8) use their own name.
+const ROLE_NAMES = ['Directing', 'Switcher', 'Production', 'Cam', 'Audio', 'Lighting', 'Roaming', 'Unassigned']
+
+export function roleName(state, type) {
+	const cfg = state?.role_group_config?.[type]
+	if (cfg && cfg.pos_num > 8 && cfg.group_name?.trim()) return cfg.group_name.trim()
+	return ROLE_NAMES[type] ?? `Role ${type}`
+}
+
+export function packInScope(h, scope) {
+	if (!scope || scope === 'all') return true
+	const [kind, v] = String(scope).split(':')
+	const n = Number(v)
+	if (kind === 'role') return h.role_group_type === n
+	if (kind === 'group') return h.chnnelB === n || (n === 1 && h.chnnelA === 1)
+	return false
+}
+
+export function scopeLabel(state, scope) {
+	if (!scope || scope === 'all') return 'all packs'
+	const [kind, v] = String(scope).split(':')
+	return kind === 'role' ? `role ${roleName(state, Number(v))}` : `group ${v}`
+}
+
+// Kill scopes for dropdowns: all packs, each role that has paired packs, groups 1-8.
+export function scopeChoices(state) {
+	const out = [{ id: 'all', label: 'All packs' }]
+	const counts = new Map()
+	for (const h of state?.headset || []) {
+		if (h.pair_state === 1) counts.set(h.role_group_type, (counts.get(h.role_group_type) || 0) + 1)
+	}
+	for (const [t, c] of [...counts].sort((a, b) => a[0] - b[0])) {
+		out.push({ id: `role:${t}`, label: `Role: ${roleName(state, t)} (${c} paired)` })
+	}
+	for (let g = 1; g <= 8; g++) out.push({ id: `group:${g}`, label: `Group ${g}` })
+	return out
 }
 
 // The id the base uses to talk privately to one pack: the pack number for a leader pack,

@@ -8,6 +8,7 @@ import {
 	isRouted,
 	muteBody,
 	routeBody,
+	scopeChoices,
 	talkId,
 	talkingToPack,
 } from './api.js'
@@ -29,6 +30,16 @@ export function UpdateActions(self) {
 		{ id: 'on', label: 'On' },
 		{ id: 'off', label: 'Off' },
 		{ id: 'toggle', label: 'Toggle' },
+	]
+	const keepOptions = [
+		{ type: 'checkbox', id: 'keep_leaders', label: 'Keep leader packs live (usually the director)', default: true },
+		{
+			type: 'multidropdown',
+			id: 'keep',
+			label: 'Also keep these packs live',
+			default: [],
+			choices: self.packChoices(),
+		},
 	]
 
 	self.setActionDefinitions({
@@ -195,6 +206,59 @@ export function UpdateActions(self) {
 					self.log('error', e.message)
 				}
 			},
+		},
+
+		kill: {
+			name: 'Director: kill mics (all, a role, or a group) / restore',
+			description:
+				'Kill mutes every paired pack in the chosen scope except the kept ones, and remembers who was live. ' +
+				'Restore unmutes exactly those packs.',
+			options: [
+				{ type: 'dropdown', id: 'scope', label: 'Which packs', default: 'all', choices: scopeChoices(self.state) },
+				...keepOptions,
+				modeOption(
+					[
+						{ id: 'kill', label: 'Kill' },
+						{ id: 'restore', label: 'Restore' },
+						{ id: 'toggle', label: 'Toggle' },
+					],
+					'toggle',
+				),
+			],
+			callback: async ({ options }) => {
+				const kill = options.mode === 'toggle' ? self.killSnapshot === null : options.mode === 'kill'
+				if (kill) await self.killAll({ scope: options.scope, keepLeaders: options.keep_leaders, keep: options.keep })
+				else await self.restoreKill()
+			},
+		},
+
+		director_talk: {
+			name: 'Director: kill everyone and talk to all (hold)',
+			description:
+				'Start on press: kills every mic except the kept packs and opens an all-call. ' +
+				'Stop on release: ends the call and puts back whoever was live.',
+			options: [
+				...keepOptions,
+				modeOption(
+					[
+						{ id: 'start', label: 'Start (press)' },
+						{ id: 'stop', label: 'Stop (release)' },
+					],
+					'start',
+				),
+			],
+			callback: async ({ options }) => {
+				if (options.mode === 'start')
+					await self.directorTalkStart({ keepLeaders: options.keep_leaders, keep: options.keep })
+				else await self.directorTalkStop()
+			},
+		},
+
+		alerts_ack: {
+			name: 'Pack health: acknowledge alerts',
+			description: 'Clears "lost pack" alerts. Low battery and weak signal clear themselves when fixed.',
+			options: [],
+			callback: async () => self.acknowledgeAlerts(),
 		},
 
 		refresh: {

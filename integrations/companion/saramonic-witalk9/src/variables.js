@@ -10,6 +10,9 @@ export function UpdateVariableDefinitions(self) {
 		call_group: { name: 'All-call / group call active (0 = none, 1 = everyone)' },
 		packs_online: { name: 'Number of packs online' },
 		last_scene: { name: 'Last scene recalled from Companion' },
+		alert_text: { name: 'Pack health summary, e.g. "ALL OK" or "P2 LOW BATT +1"' },
+		alert_count: { name: 'Number of pack health alerts' },
+		kill_active: { name: 'Director kill is on (true/false)' },
 	}
 	for (const [id, io] of Object.entries(IO)) {
 		if (io.gain) defs[`gain_${id}`] = { name: `Gain: ${io.label}` }
@@ -21,13 +24,25 @@ export function UpdateVariableDefinitions(self) {
 		defs[`pack_${n}_muted`] = { name: `Pack ${n}: mic muted (true/false)` }
 		defs[`pack_${n}_battery`] = { name: `Pack ${n}: battery level (0-4, blank when offline)` }
 		defs[`pack_${n}_rssi`] = { name: `Pack ${n}: signal level (0-5, blank when offline)` }
+		defs[`pack_${n}_alert`] = { name: `Pack ${n}: health alert (LOST / LOW BATT / WEAK SIG, blank if OK)` }
 	}
 	self.setVariableDefinitions(defs)
 }
 
 export function UpdateVariableValues(self) {
 	const s = self.state
-	const v = { connected: !!s, last_scene: self.lastScene || '' }
+	const alerts = self.allAlerts()
+	const v = {
+		connected: !!s,
+		last_scene: self.lastScene || '',
+		alert_count: alerts.length,
+		alert_text: !s
+			? 'NO BASE'
+			: alerts.length
+				? `P${alerts[0].pack} ${alerts[0].text}${alerts.length > 1 ? ` +${alerts.length - 1}` : ''}`
+				: 'ALL OK',
+		kill_active: self.killSnapshot !== null,
+	}
 	if (s) {
 		v.base_name = s.device_name
 		v.firmware = (s.device_firmware_current_version || []).join('.')
@@ -47,6 +62,7 @@ export function UpdateVariableValues(self) {
 		v[`pack_${n}_muted`] = h?.mute_state === 1
 		v[`pack_${n}_battery`] = h?.connect_state === 1 ? h.electric_quantity : ''
 		v[`pack_${n}_rssi`] = h?.connect_state === 1 ? h.signal_rssi : ''
+		v[`pack_${n}_alert`] = s ? self.packAlerts(n).join(' ') : ''
 		v[`pack_${n}_status`] = !h
 			? ''
 			: h.pair_state !== 1

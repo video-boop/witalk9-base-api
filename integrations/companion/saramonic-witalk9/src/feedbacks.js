@@ -111,6 +111,31 @@ export function UpdateFeedbacks(self) {
 			},
 		},
 
+		pack_alert: {
+			type: 'boolean',
+			name: 'Pack health: pack needs attention (flashes)',
+			description: 'On when the pack is lost (dropped offline), low on battery, or has weak signal.',
+			defaultStyle: { bgcolor: ORANGE, color: BLACK },
+			options: [packOption, { type: 'checkbox', id: 'flash', label: 'Flash', default: true }],
+			callback: ({ options }) => self.packAlerts(Number(options.pack)).length > 0 && (!options.flash || self.blinkOn),
+		},
+
+		any_alert: {
+			type: 'boolean',
+			name: 'Pack health: any pack needs attention (flashes)',
+			defaultStyle: { bgcolor: ORANGE, color: BLACK },
+			options: [{ type: 'checkbox', id: 'flash', label: 'Flash', default: true }],
+			callback: ({ options }) => self.allAlerts().length > 0 && (!options.flash || self.blinkOn),
+		},
+
+		kill_active: {
+			type: 'boolean',
+			name: 'Director: kill is active',
+			defaultStyle: { bgcolor: RED, color: WHITE },
+			options: [],
+			callback: () => self.killSnapshot !== null,
+		},
+
 		disconnected: {
 			type: 'boolean',
 			name: 'Base: not reachable',

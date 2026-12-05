@@ -5,8 +5,8 @@ base: Stream Deck buttons for mic kill per pack, hold-to-talk to one pack, all-c
 gains, routing and scene recall, with live colour feedback. Source is in
 [`saramonic-witalk9/`](saramonic-witalk9).
 
-**Status:** working, v0.1.0. Tested end to end against a live base (firmware 1.26.0) with
-an online pack, and builds as a Companion package. Needs Companion 4.1 or later
+**Status:** working, v0.2.0. Tested end to end against a live base (firmware 1.26.0) with
+two online packs, and builds as a Companion package. Needs Companion 4.1 or later
 (module API 2.x, node22 runtime); developed against Companion 5.0.6.
 
 ## Install
@@ -35,6 +35,13 @@ an online pack, and builds as a Companion package. Needs Companion 4.1 or later
 See [`saramonic-witalk9/companion/HELP.md`](saramonic-witalk9/companion/HELP.md) for the
 full list of actions, feedbacks, variables and presets. Highlights:
 
+- **Director kill:** one press mutes every mic except the director (or just one role,
+  such as Production, or one group). Press again and exactly the mics that were live come
+  back.
+- **Director talk:** hold to kill everyone and talk to all; release to close the call and
+  restore the mics.
+- **Pack health:** mic-kill buttons flash orange when a pack is lost, low on battery or has
+  weak signal, and a HEALTH button shows `ALL OK` or the first problem.
 - **Mic kill:** one button per pack. Green = live, red = muted, grey = offline.
 - **Hold to talk:** private line from the base to one pack while held. Turns yellow while
   talking.

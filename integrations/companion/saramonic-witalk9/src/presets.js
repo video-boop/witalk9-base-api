@@ -5,6 +5,7 @@ const DARK_GREEN = 0x004d1f
 const YELLOW = 0xffc400
 const GREY = 0x333333
 const BLUE = 0x0055cc
+const ORANGE = 0xff7a00
 const WHITE = 0xffffff
 const BLACK = 0x000000
 
@@ -19,12 +20,59 @@ export function UpdatePresets(self) {
 	const section = (id, name, description) => sections.push({ id, name, description, definitions: [] })
 	const style = (text, bgcolor = BLACK, color = WHITE) => ({ text, size: 'auto', color, bgcolor })
 
-	section('mic_kill', 'Mic kill', 'One button per pack: press to mute or unmute that headset mic')
+	section('director', 'Director', 'Kill everyone, a role or a group, and restore; director-only talk')
+	section('health', 'Pack health', 'Flashes when a pack is lost, low on battery or has weak signal')
+	section('mic_kill', 'Mic kill', 'One button per pack: press to mute or unmute. Flashes orange on a pack problem')
 	section('talk', 'Talk to one pack', 'Hold to talk privately to one pack')
 	section('calls', 'All-call and group calls', 'Hold to talk to everyone or to a group')
 	section('gain', 'Gain', 'Nudge gains up and down')
 	section('usb', 'USB routing', 'Toggle which groups feed the USB output to the computer')
 	section('scenes', 'Scenes', 'Recall saved scenes (save them first with the Scene: save action or WiTalkScene.ps1)')
+
+	const keep = { keep_leaders: true, keep: [] }
+	const killFb = [{ feedbackId: 'kill_active', options: {}, style: { bgcolor: RED, color: WHITE } }]
+	add('director', 'kill_all', {
+		name: 'Kill all mics except leaders (press again to restore)',
+		style: style('KILL\\nALL MICS', 0x4d0000),
+		steps: [{ down: [{ actionId: 'kill', options: { scope: 'all', ...keep, mode: 'toggle' } }], up: [] }],
+		feedbacks: killFb,
+	})
+	add('director', 'director_talk', {
+		name: 'Director talk: hold to kill everyone and talk to all',
+		style: style('DIRECTOR\\nTALK', 0x4d0000),
+		steps: [
+			{
+				down: [{ actionId: 'director_talk', options: { ...keep, mode: 'start' } }],
+				up: [{ actionId: 'director_talk', options: { ...keep, mode: 'stop' } }],
+			},
+		],
+		feedbacks: [{ feedbackId: 'call_active', options: { group: 1 }, style: { bgcolor: YELLOW, color: BLACK } }],
+	})
+	add('director', 'kill_restore', {
+		name: 'Restore mics after a kill',
+		style: style('RESTORE\\nMICS'),
+		steps: [{ down: [{ actionId: 'kill', options: { scope: 'all', ...keep, mode: 'restore' } }], up: [] }],
+		feedbacks: [],
+	})
+	for (const t of [0, 2]) {
+		const label = t === 0 ? 'DIRECTING' : 'PRODUCTION'
+		add('director', `kill_role_${t}`, {
+			name: `Kill role: ${label.toLowerCase()} (press again to restore)`,
+			style: style(`KILL\\n${label}`, 0x4d0000),
+			steps: [{ down: [{ actionId: 'kill', options: { scope: `role:${t}`, ...keep, mode: 'toggle' } }], up: [] }],
+			feedbacks: killFb,
+		})
+	}
+
+	add('health', 'health_summary', {
+		name: 'Pack health summary (press to acknowledge lost packs)',
+		style: style(`HEALTH\\n$(${L}:alert_text)`, DARK_GREEN),
+		steps: [{ down: [{ actionId: 'alerts_ack', options: {} }], up: [] }],
+		feedbacks: [
+			{ feedbackId: 'any_alert', options: { flash: true }, style: { bgcolor: ORANGE, color: BLACK } },
+			{ feedbackId: 'disconnected', options: {}, style: { bgcolor: GREY, color: WHITE } },
+		],
+	})
 
 	for (let n = 1; n <= PACK_COUNT; n++) {
 		const offline = {
@@ -35,9 +83,13 @@ export function UpdatePresets(self) {
 		}
 		add('mic_kill', `mic_kill_${n}`, {
 			name: `Mic kill: pack ${n}`,
-			style: style(`$(${L}:pack_${n}_name)\\n$(${L}:pack_${n}_status)`, DARK_GREEN),
+			style: style(`$(${L}:pack_${n}_name)\\n$(${L}:pack_${n}_status)\\n$(${L}:pack_${n}_alert)`, DARK_GREEN),
 			steps: [{ down: [{ actionId: 'pack_mute', options: { pack: n, mode: 'toggle' } }], up: [] }],
-			feedbacks: [{ feedbackId: 'pack_muted', options: { pack: n }, style: { bgcolor: RED, color: WHITE } }, offline],
+			feedbacks: [
+				{ feedbackId: 'pack_muted', options: { pack: n }, style: { bgcolor: RED, color: WHITE } },
+				offline,
+				{ feedbackId: 'pack_alert', options: { pack: n, flash: true }, style: { bgcolor: ORANGE, color: BLACK } },
+			],
 		})
 		add('talk', `talk_${n}`, {
 			name: `Hold to talk: pack ${n}`,
