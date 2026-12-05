@@ -20,4 +20,5 @@ Thumbs.db
 
 # local config snapshots
 tools/backup/snapshots/
+tools/scenes/scenes/
 snapshots/

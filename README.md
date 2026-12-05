@@ -21,6 +21,7 @@ programmatically (gains, USB-audio routing, headset/group config, Bluetooth, and
 - ⚡ **Examples:** [`examples/`](examples)
 - 🖼️ **Web UI gallery:** [`docs/GALLERY.md`](docs/GALLERY.md)
 - 💾 **Backup / restore:** [`tools/backup`](tools/backup)
+- 🎚️ **Scene recall (show presets):** [`tools/scenes`](tools/scenes)
 - 🗺️ **Roadmap & good first contributions:** [`ROADMAP.md`](ROADMAP.md)
 - 🔌 **Integrations (Companion, OSC, Home Assistant):** [`integrations/`](integrations)
 - 🧪 **Experiments (firmware / root):** [`EXPERIMENTS.md`](EXPERIMENTS.md)
@@ -133,7 +134,8 @@ the default password (`{"network_param":{"user_name":"admin","user_password":"�
 │   ├── curl/                 # curl one-liners
 │   └── powershell/           # PowerShell scripts
 ├── tools/
-│   └── backup/               # Snapshot / restore (PowerShell)
+│   ├── backup/               # Snapshot / restore (PowerShell)
+│   └── scenes/               # Named scene save / recall (PowerShell)
 └── clients/
     └── python/               # `witalk` Python client + examples
 ```

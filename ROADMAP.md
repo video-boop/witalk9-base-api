@@ -23,15 +23,12 @@ device has none; do it host-side).
 
 ## Tier 1 — Tools on the API (start here)
 
-### ⭐ Scene recall / show presets
-Save and instantly recall a **full** layout — routing matrix, all four gains, group
-assignments, role config — under a name (`rehearsal`, `show`, `press-conf`, `break`).
-One command or one tap to switch.
+### ✅ Scene recall / show presets — shipped
+Save and recall a named layout (all gains + the full routing matrix, optionally roles):
+[`tools/scenes`](tools/scenes). Recall sends only what differs and verifies the result.
 
-- The plumbing already exists in [`tools/backup`](tools/backup) (snapshot = capture,
-  restore = recall). This is "add named scenes + a recall command" on top of it.
-- **Why it matters:** this is the feature live operators ask for first.
-- **Good for:** PowerShell, Python, or a small web UI.
+Follow-ups wanted: a Python port in the client library, a one-tap web/Stream Deck front
+end, and scheduled recall (e.g. switch to `break` at a set time).
 
 ### Mixer-style control panel
 A single-page web app that beats the stock UI:
