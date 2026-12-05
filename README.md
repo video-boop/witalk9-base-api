@@ -15,6 +15,7 @@ programmatically (gains, USB-audio routing, headset/group config, Bluetooth, and
 
 - 📖 **Full API reference:** [`docs/API.md`](docs/API.md)
 - 🧬 **State schema:** [`docs/SCHEMA.md`](docs/SCHEMA.md)
+- 🎧 **Headsets (USB identity, firmware, status fields):** [`docs/HEADSET.md`](docs/HEADSET.md)
 - 🏗️ **How it works:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - 🔌 **OpenAPI spec:** [`openapi.yaml`](openapi.yaml)
 - 🐍 **Python client:** [`clients/python`](clients/python)
@@ -129,6 +130,7 @@ the default password (`{"network_param":{"user_name":"admin","user_password":"�
 │   ├── API.md                # Full endpoint + domain reference
 │   ├── SCHEMA.md             # Every state field documented
 │   ├── ARCHITECTURE.md       # How the device/API is built
+│   ├── HEADSET.md            # Headset USB identity and status fields
 │   └── GALLERY.md            # Redacted web UI screenshots
 ├── integrations/             # Companion module + OSC / Home Assistant specs
 ├── examples/
