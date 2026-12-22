@@ -1,13 +1,14 @@
 {
 	"name": "saramonic-witalk9",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"description": "Unofficial Bitfocus Companion module for the Saramonic WiTalk9 intercom base station",
 	"main": "src/main.js",
 	"type": "module",
 	"scripts": {
 		"format": "prettier -w .",
 		"package": "companion-module-build",
-		"test": "node test/live-test.mjs"
+		"test": "node test/meters-test.mjs",
+		"test:live": "node test/live-test.mjs"
 	},
 	"license": "MIT",
 	"repository": {

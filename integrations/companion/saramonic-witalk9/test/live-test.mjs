@@ -11,7 +11,9 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import WiTalkInstance from '../src/main.js'
-import { deepEqual, WiTalkClient } from '../src/api.js'
+import { deepEqual, isPackMuted, WiTalkClient } from '../src/api.js'
+// Muted = can't be heard (Listen Only or the mute flag), the same rule as the module.
+const mutedOf = (st, i) => (isPackMuted(st, i + 1) ? 1 : 0)
 
 const host = process.argv[2] || '192.168.0.60'
 const psSceneDir = process.argv[3] || ''
@@ -100,17 +102,17 @@ try {
 	check(host_.values.gain_4w_out === before.line_param.output_gain_value, `gain_4w_out = ${host_.values.gain_4w_out}`)
 
 	// ---- mic kill ----
-	const m0 = before.headset[P - 1].mute_state
+	const m0 = mutedOf(before, P - 1)
 	await press('pack_mute', { pack: P, mode: 'toggle' })
 	let s = await base()
-	check(s.headset[P - 1].mute_state === 1 - m0, `mic kill toggles pack ${P} (${m0} -> ${s.headset[P - 1].mute_state})`)
+	check(mutedOf(s, P - 1) === 1 - m0, `mic kill toggles pack ${P} (${m0} -> ${mutedOf(s, P - 1)}, talk mode ${s.headset[P - 1].audio_mode})`)
 	check(
-		(await fb('pack_muted', { pack: P })) === (s.headset[P - 1].mute_state === 1),
+		(await fb('pack_muted', { pack: P })) === (mutedOf(s, P - 1) === 1),
 		'pack_muted feedback matches base',
 	)
 	check(
 		host_.values[`pack_${P}_status`] ===
-			(s.headset[P - 1].connect_state !== 1 ? 'OFFLINE' : s.headset[P - 1].mute_state ? 'MUTED' : 'LIVE'),
+			(s.headset[P - 1].connect_state !== 1 ? 'OFFLINE' : mutedOf(s, P - 1) ? 'MUTED' : 'LIVE'),
 		`pack_${P}_status = ${host_.values[`pack_${P}_status`]}`,
 	)
 	check(
@@ -118,7 +120,8 @@ try {
 		'no other pack changed',
 	)
 	await press('pack_mute', { pack: P, mode: m0 === 1 ? 'mute' : 'unmute' })
-	check((await base()).headset[P - 1].mute_state === m0, `pack ${P} mute restored`)
+	s = await base()
+	check(mutedOf(s, P - 1) === m0 && s.headset[P - 1].audio_mode === before.headset[P - 1].audio_mode, `pack ${P} mute and talk mode restored`)
 
 	// ---- routing ----
 	const r0 = before.uac_param.uac_out_group_flags[7]
@@ -163,7 +166,7 @@ try {
 	check((await base()).call_ctrl.broadcast_group === 0, 'all-call stops')
 
 	// ---- director kill / restore ----
-	const muteMap = (st) => st.headset.map((h) => h.mute_state)
+	const muteMap = (st) => st.headset.map((h, i) => mutedOf(st, i))
 	const m_before = muteMap(await base())
 	await press('kill', { scope: 'all', keep_leaders: true, keep: [], mode: 'kill' })
 	s = await base()
@@ -174,7 +177,7 @@ try {
 		'kill_active feedback + variable on',
 	)
 	check(
-		before.headset.every((h, i) => h.leader_sign !== 1 || s.headset[i].mute_state === m_before[i]),
+		before.headset.every((h, i) => h.leader_sign !== 1 || mutedOf(s, i) === m_before[i]),
 		'leader pack (director) left alone',
 	)
 	await press('kill', { scope: 'all', keep_leaders: true, keep: [], mode: 'restore' })
@@ -183,7 +186,7 @@ try {
 
 	// keep a specific pack live
 	await press('kill', { scope: 'all', keep_leaders: true, keep: [P], mode: 'kill' })
-	check((await base()).headset[P - 1].mute_state === m_before[P - 1], `"keep pack ${P}" leaves it as it was`)
+	check(mutedOf(await base(), P - 1) === m_before[P - 1], `"keep pack ${P}" leaves it as it was`)
 	await press('kill', { scope: 'all', mode: 'restore' })
 	check(deepEqual(muteMap(await base()), m_before), 'restored after keep-pack kill')
 
@@ -193,7 +196,7 @@ try {
 	s = await base()
 	const roleOk = before.headset.every((h, i) => {
 		const inRole = h.pair_state === 1 && h.role_group_type === roleT && h.leader_sign !== 1
-		return inRole ? s.headset[i].mute_state === 1 : s.headset[i].mute_state === m_before[i]
+		return inRole ? mutedOf(s, i) === 1 : mutedOf(s, i) === m_before[i]
 	})
 	check(roleOk, `kill role ${roleT} mutes only that role's packs`)
 	await press('kill', { scope: `role:${roleT}`, mode: 'toggle' })
@@ -203,7 +206,7 @@ try {
 	await press('director_talk', { keep_leaders: true, keep: [], mode: 'start' })
 	s = await base()
 	check(
-		s.call_ctrl.broadcast_group === 1 && s.headset[P - 1].mute_state === 1,
+		s.call_ctrl.broadcast_group === 1 && mutedOf(s, P - 1) === 1,
 		'director talk: all-call open and mics killed',
 	)
 	await press('director_talk', { mode: 'stop' })

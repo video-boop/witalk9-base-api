@@ -30,7 +30,9 @@ Save and recall a named layout (all gains + the full routing matrix, optionally 
 Follow-ups wanted: a Python port in the client library, a one-tap web/Stream Deck front
 end, and scheduled recall (e.g. switch to `break` at a set time).
 
-### Mixer-style control panel
+### ✅ Mixer-style control panel — shipped
+Gains, routing grid and live headset roster with meters: [`tools/console`](tools/console).
+Original brief:
 A single-page web app that beats the stock UI:
 - Faders for the four gains (`line_param` in/out, `call_voice` mic/out).
 - A **routing matrix** grid (6 I/O rows × 8 group columns) — toggle the `*_group_flags`.

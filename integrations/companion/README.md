@@ -5,8 +5,7 @@ base: Stream Deck buttons for mic kill per pack, hold-to-talk to one pack, all-c
 gains, routing and scene recall, with live colour feedback. Source is in
 [`saramonic-witalk9/`](saramonic-witalk9).
 
-**Status:** working, v0.2.0. Tested end to end against a live base (firmware 1.26.0) with
-two online packs, and builds as a Companion package. Needs Companion 4.1 or later
+**Status:** working, v0.3.0. Tested end to end against a live base with two online packs, and builds as a Companion package. Needs Companion 4.1 or later
 (module API 2.x, node22 runtime); developed against Companion 5.0.6.
 
 ## Install
@@ -14,7 +13,7 @@ two online packs, and builds as a Companion package. Needs Companion 4.1 or late
 ### Option A: import the package (easiest)
 
 1. Download `saramonic-witalk9-<version>.tgz` from the
-   [latest release](https://github.com/video-boop/witalk9-base-api/releases/tag/companion-v0.2.0),
+   [latest release](https://github.com/video-boop/witalk9-base-api/releases/tag/companion-v0.3.0),
    or build it yourself:
    ```
    cd saramonic-witalk9
@@ -85,7 +84,7 @@ Slot position = pack number - 1. Confirmed on an online pack: only the target pa
 mute changes, and the headset's own mute light follows each change within about a
 second.
 
-**Locate a pack:** `{"headset_find":{"id":<pack number>,"flag":1,"timeout":60}}`. Use
+**Locate a pack:** `{"headset_find":{"id":<pack number>,"flag":true,"timeout":60}}` (a boolean: some firmware ignores `1`). Use
 `flag` 0 and `timeout` 0 to stop.
 
 **Pack levels:** `electric_quantity` is a battery level 0-4 and `signal_rssi` a signal

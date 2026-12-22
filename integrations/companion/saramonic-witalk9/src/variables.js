@@ -1,4 +1,5 @@
-import { IO, PACK_COUNT, getGain, getPack, talkingToPack } from './api.js'
+import { IO, PACK_COUNT, getGain, getPack, isPackMuted, talkingToPack } from './api.js'
+import { chargeLabel } from './meters.js'
 
 export function UpdateVariableDefinitions(self) {
 	const defs = {
@@ -24,6 +25,8 @@ export function UpdateVariableDefinitions(self) {
 		defs[`pack_${n}_muted`] = { name: `Pack ${n}: mic muted (true/false)` }
 		defs[`pack_${n}_battery`] = { name: `Pack ${n}: battery level (0-4, blank when offline)` }
 		defs[`pack_${n}_rssi`] = { name: `Pack ${n}: signal level (0-5, blank when offline)` }
+		defs[`pack_${n}_charge`] = { name: `Pack ${n}: CHARGING / FULL (blank when on battery or offline)` }
+		defs[`pack_${n}_meter`] = { name: `Pack ${n}: short text meter, e.g. "B3 S4" (blank when offline)` }
 		defs[`pack_${n}_alert`] = { name: `Pack ${n}: health alert (LOST / LOW BATT / WEAK SIG, blank if OK)` }
 	}
 	self.setVariableDefinitions(defs)
@@ -59,9 +62,11 @@ export function UpdateVariableValues(self) {
 		const h = getPack(s, n)
 		v[`pack_${n}_name`] = s ? packName(s, n) : `Pack ${n}`
 		v[`pack_${n}_online`] = h?.connect_state === 1
-		v[`pack_${n}_muted`] = h?.mute_state === 1
+		v[`pack_${n}_muted`] = isPackMuted(s, n)
 		v[`pack_${n}_battery`] = h?.connect_state === 1 ? h.electric_quantity : ''
 		v[`pack_${n}_rssi`] = h?.connect_state === 1 ? h.signal_rssi : ''
+		v[`pack_${n}_charge`] = chargeLabel(h)
+		v[`pack_${n}_meter`] = h?.connect_state === 1 ? `B${h.electric_quantity} S${h.signal_rssi}` : ''
 		v[`pack_${n}_alert`] = s ? self.packAlerts(n).join(' ') : ''
 		v[`pack_${n}_status`] = !h
 			? ''
@@ -69,7 +74,7 @@ export function UpdateVariableValues(self) {
 				? 'UNPAIRED'
 				: h.connect_state !== 1
 					? 'OFFLINE'
-					: h.mute_state === 1
+					: isPackMuted(s, n)
 						? 'MUTED'
 						: 'LIVE'
 	}

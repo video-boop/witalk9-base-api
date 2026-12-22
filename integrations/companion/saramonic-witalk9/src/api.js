@@ -54,31 +54,69 @@ export function getPack(state, pack) {
 	return state?.headset?.[pack - 1]
 }
 
+// Headset talk modes (audio_mode).
+export const AUDIO_MODE = { TALK: 0, LISTEN_ONLY: 1, TALK_LISTEN: 2, LISTEN_PTT: 3 }
+
+// A pack counts as muted when it can't be heard: in Listen Only mode, or with the base's
+// mute flag set.
+//
+// How muting works: on some firmware the base stores `mute_state` but doesn't pass it on to
+// the headset, so the mic stays live. Switching the pack to
+// Listen Only does silence its mic, confirmed on a live base. So mute = Listen Only + flag,
+// unmute = the previous talk mode + flag cleared.
 export function isPackMuted(state, pack) {
-	return getPack(state, pack)?.mute_state === 1
+	const h = getPack(state, pack)
+	return !!h && (h.audio_mode === AUDIO_MODE.LISTEN_ONLY || h.mute_state === 1)
 }
 
 export function isPackOnline(state, pack) {
 	return getPack(state, pack)?.connect_state === 1
 }
 
+// The talk mode to put a pack back to when it's unmuted: what it had before the mute if we
+// remember it, else its role's default, else Talk & Listen.
+export function talkModeFor(state, pack, remembered) {
+	if (remembered !== undefined && remembered !== AUDIO_MODE.LISTEN_ONLY) return remembered
+	const h = getPack(state, pack)
+	if (h && h.audio_mode !== AUDIO_MODE.LISTEN_ONLY) return h.audio_mode
+	const roleMode = state?.role_group_config?.[h?.role_group_type]?.call_audio_mode
+	if (roleMode !== undefined && roleMode !== AUDIO_MODE.LISTEN_ONLY) return roleMode
+	return AUDIO_MODE.TALK_LISTEN
+}
+
 // Mute or unmute one pack. The base takes the whole 16-slot roster array, with null in
 // every slot that should stay as it is (confirmed on firmware 1.26.0).
-export function muteBody(state, pack, muted) {
-	return muteManyBody(state, { [pack]: muted })
+// `memory` (optional, { packNumber: audio_mode }) remembers each pack's talk mode across a
+// mute so unmute can restore it; it is updated in place.
+export function muteBody(state, pack, muted, memory) {
+	return muteManyBody(state, { [pack]: muted }, memory)
 }
 
 // Mute/unmute several packs in one request: changes = { packNumber: true(mute)/false(live) }.
-export function muteManyBody(state, changes) {
+export function muteManyBody(state, changes, memory = {}) {
 	const headset = state.headset.map(() => null)
 	for (const [p, muted] of Object.entries(changes)) {
-		const target = getPack(state, Number(p))
+		const n = Number(p)
+		const target = getPack(state, n)
 		if (!target) throw new Error(`No headset slot ${p}`)
 		const slot = Object.fromEntries(HEADSET_WRITE_FIELDS.map((f) => [f, target[f]]))
-		slot.mute_state = muted ? 1 : 0
-		headset[Number(p) - 1] = slot
+		if (muted) {
+			if (target.audio_mode !== AUDIO_MODE.LISTEN_ONLY) memory[n] = target.audio_mode
+			slot.audio_mode = AUDIO_MODE.LISTEN_ONLY
+			slot.mute_state = 1
+		} else {
+			slot.audio_mode = talkModeFor(state, n, memory[n])
+			slot.mute_state = 0
+			delete memory[n]
+		}
+		headset[n - 1] = slot
 	}
 	return { headset }
+}
+
+// Locate (make a pack signal). Some firmware ignores flag: 1 and needs a real boolean.
+export function locateBody(pack, on, seconds = 60) {
+	return { headset_find: { id: Number(pack), flag: !!on, timeout: on ? seconds : 0 } }
 }
 
 // ---------- roles and kill scopes ----------

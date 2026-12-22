@@ -7,6 +7,7 @@ import {
 	isPackOnline,
 	isRouted,
 	muteBody,
+	locateBody,
 	routeBody,
 	scopeChoices,
 	talkId,
@@ -61,7 +62,7 @@ export function UpdateActions(self) {
 				const state = await self.freshState()
 				const pack = Number(options.pack)
 				const muted = options.mode === 'toggle' ? !isPackMuted(state, pack) : options.mode === 'mute'
-				await self.send(muteBody(state, pack, muted))
+				await self.send(muteBody(state, pack, muted, self.talkModes))
 			},
 		},
 
@@ -175,7 +176,7 @@ export function UpdateActions(self) {
 			],
 			callback: async ({ options }) => {
 				const on = options.mode === 'start'
-				await self.send({ headset_find: { id: Number(options.pack), flag: on ? 1 : 0, timeout: on ? 60 : 0 } })
+				await self.send(locateBody(options.pack, on))
 			},
 		},
 

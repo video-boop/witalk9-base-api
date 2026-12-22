@@ -22,6 +22,11 @@ export function UpdatePresets(self) {
 
 	section('director', 'Director', 'Kill everyone, a role or a group, and restore; director-only talk')
 	section('health', 'Pack health', 'Flashes when a pack is lost, low on battery or has weak signal')
+	section(
+		'meters',
+		'Pack meters',
+		'Pack name and status with battery and signal bars. Press to make the pack signal (locate)',
+	)
 	section('mic_kill', 'Mic kill', 'One button per pack: press to mute or unmute. Flashes orange on a pack problem')
 	section('talk', 'Talk to one pack', 'Hold to talk privately to one pack')
 	section('calls', 'All-call and group calls', 'Hold to talk to everyone or to a group')
@@ -81,6 +86,17 @@ export function UpdatePresets(self) {
 			isInverted: true,
 			style: { bgcolor: GREY, color: 0x999999 },
 		}
+		add('meters', `meter_${n}`, {
+			name: `Pack meter: pack ${n}`,
+			style: { ...style(`$(${L}:pack_${n}_name)\\n$(${L}:pack_${n}_status)`), size: '14', alignment: 'center:top' },
+			steps: [{ down: [{ actionId: 'locate_pack', options: { pack: n, mode: 'start' } }], up: [] }],
+			feedbacks: [
+				{ feedbackId: 'pack_muted', options: { pack: n }, style: { bgcolor: 0x4d0000, color: WHITE } },
+				offline,
+				{ feedbackId: 'pack_alert', options: { pack: n, flash: true }, style: { bgcolor: ORANGE, color: BLACK } },
+				{ feedbackId: 'pack_meter', options: { pack: n, mode: 'both', position: 'bottom', size: 'small' } },
+			],
+		})
 		add('mic_kill', `mic_kill_${n}`, {
 			name: `Mic kill: pack ${n}`,
 			style: style(`$(${L}:pack_${n}_name)\\n$(${L}:pack_${n}_status)\\n$(${L}:pack_${n}_alert)`, DARK_GREEN),

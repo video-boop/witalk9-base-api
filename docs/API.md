@@ -52,8 +52,8 @@ These payload shapes are taken directly from the stock web UI.
 | Bluetooth on/off + name | `{"bluetooth_param":{"blueTooth_state":1,"bluetooth_name":"WiTalk Base"}}` |
 | Change web credentials | `{"network_param":{"user_name":"admin","user_password":"NEWPASS"}}` |
 | Static IP config | `{"network_param":{"dhcp_state":0,"ip_addr":[192,168,0,60],"subnetmask":[255,255,255,0],"gateway":[192,168,0,1]}}` |
-| Locate a headset (beep) | `{"headset_find":{"id":1,"flag":1,"timeout":60}}` |
-| Stop locating | `{"headset_find":{"id":1,"flag":0,"timeout":0}}` |
+| Locate a headset (beep) | `{"headset_find":{"id":1,"flag":true,"timeout":60}}` (use `true`/`false`: some firmware ignores `1`/`0`) |
+| Stop locating | `{"headset_find":{"id":1,"flag":false,"timeout":0}}` |
 
 > ⚠️ **Handle with care:** `network_param` (can lock you out of the API), `reset_factory_stage`
 > (erases config/pairings), `device_upgrade_param` (firmware), and anything that re-pairs or

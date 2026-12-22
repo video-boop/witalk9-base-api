@@ -81,7 +81,7 @@ because no headset update is staged.
 | `name` | text, may be empty | Pack name shown in the UI |
 | `pair_state` | `0` / `1` | Slot has a paired headset |
 | `connect_state` | `0` / `1` | Headset is online on the radio right now |
-| `mute_state` | `0` live, `1` muted | Mic mute. Writable from the API; the headset's own mute light follows within about a second |
+| `mute_state` | `0` live, `1` muted | Mic mute flag. Writable from the API. On 1.26.0 the headset's mute light followed within about a second; on some firmware the base stores the flag but the mic stays live. Setting `audio_mode` to `1` (Listen Only) reliably silences the mic |
 | `electric_quantity` | `0`–`4` | Battery level (bars) |
 | `charge_state` | `0`/`1`, `2`, `3` | `0`/`1`: on battery, shows the level icon. `2`: **charging**, animated icon. `3`: a separate icon, probably "charge complete" (unconfirmed) |
 | `signal_rssi` | `0`–`5` | Radio signal level (bars) |

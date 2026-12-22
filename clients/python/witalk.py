@@ -76,7 +76,7 @@ class WiTalkBase:
         """Make a headset beep/flash to locate it (on=False stops)."""
         return self.post({"headset_find": {
             "id": int(headset_id),
-            "flag": 1 if on else 0,
+            "flag": bool(on),  # some firmware ignores 1/0 and needs true/false
             "timeout": int(timeout) if on else 0,
         }})
 

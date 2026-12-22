@@ -1,4 +1,5 @@
 import { IO, deepEqual, getPack, isPackMuted, isPackOnline, isRouted, talkingToPack } from './api.js'
+import { drawPackMeter } from './meters.js'
 
 const RED = 0xcc0000
 const GREEN = 0x007a33
@@ -41,6 +42,59 @@ export function UpdateFeedbacks(self) {
 				const h = getPack(s(), pack)
 				if (!h || !isPackOnline(s(), pack)) return false
 				return h.electric_quantity <= (Number(self.config.battery_low ?? 1) || 0)
+			},
+		},
+
+		pack_meter: {
+			type: 'advanced',
+			name: 'Pack meter: battery and signal bars',
+			description:
+				'Draws battery (4 segments) and signal (5 bars) on the button. Green, yellow or red by level; ' +
+				'blue battery while charging; grey outlines when the pack is offline. Nothing is drawn for an unpaired slot.',
+			options: [
+				packOption,
+				{
+					type: 'dropdown',
+					id: 'mode',
+					label: 'Show',
+					default: 'both',
+					choices: [
+						{ id: 'both', label: 'Battery and signal' },
+						{ id: 'battery', label: 'Battery only' },
+						{ id: 'signal', label: 'Signal only' },
+					],
+				},
+				{
+					type: 'dropdown',
+					id: 'position',
+					label: 'Position',
+					default: 'bottom',
+					choices: [
+						{ id: 'bottom', label: 'Bottom of button' },
+						{ id: 'top', label: 'Top of button' },
+					],
+				},
+				{
+					type: 'dropdown',
+					id: 'size',
+					label: 'Size',
+					default: 'small',
+					choices: [
+						{ id: 'small', label: 'Small (leaves room for 2-3 lines of text)' },
+						{ id: 'large', label: 'Large' },
+					],
+				},
+			],
+			callback: (feedback) => {
+				if (!s()) return {}
+				const { options, image } = feedback
+				return drawPackMeter(getPack(s(), Number(options.pack)), {
+					width: image?.width ?? 72,
+					height: image?.height ?? 72,
+					mode: options.mode,
+					position: options.position,
+					size: options.size,
+				})
 			},
 		},
 

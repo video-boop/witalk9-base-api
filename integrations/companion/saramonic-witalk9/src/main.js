@@ -7,6 +7,7 @@ import {
 	PACK_COUNT,
 	getPack,
 	muteManyBody,
+	isPackMuted,
 	packInScope,
 	scopeLabel,
 	isValidSceneName,
@@ -39,6 +40,8 @@ export default class WiTalkInstance extends InstanceBase {
 		this.lowBattPacks = new Set()
 		// director kill: mute state of each pack before kill-all, so it can be put back
 		this.killSnapshot = null
+		// talk mode of each pack before it was muted (mute = Listen Only), so unmute can restore it
+		this.talkModes = {}
 	}
 
 	async init(config) {
@@ -241,11 +244,12 @@ export default class WiTalkInstance extends InstanceBase {
 			if (h.pair_state !== 1 || keepSet.has(n)) return
 			if (keepLeaders && h.leader_sign === 1) return
 			if (!packInScope(h, scope)) return
-			if (!(n in snapshot)) snapshot[n] = h.mute_state
-			if (h.mute_state !== 1) changes[n] = true
+			const muted = isPackMuted(state, n)
+			if (!(n in snapshot)) snapshot[n] = muted ? 1 : 0
+			if (!muted) changes[n] = true
 		})
 		this.killSnapshot = snapshot
-		if (Object.keys(changes).length) await this.client.post(muteManyBody(state, changes))
+		if (Object.keys(changes).length) await this.client.post(muteManyBody(state, changes, this.talkModes))
 		await this.poll()
 		this.log('warn', `Kill (${scopeLabel(state, scope)}): muted ${Object.keys(changes).length} pack(s)`)
 	}
@@ -272,9 +276,9 @@ export default class WiTalkInstance extends InstanceBase {
 		const state = await this.freshState()
 		const changes = {}
 		for (const [n, was] of Object.entries(snap)) {
-			if (was === 0 && getPack(state, Number(n))?.mute_state === 1) changes[n] = false
+			if (was === 0 && isPackMuted(state, Number(n))) changes[n] = false
 		}
-		if (Object.keys(changes).length) await this.client.post(muteManyBody(state, changes))
+		if (Object.keys(changes).length) await this.client.post(muteManyBody(state, changes, this.talkModes))
 		await this.poll()
 		this.log('info', `Kill released: ${Object.keys(changes).length} pack(s) back live`)
 	}

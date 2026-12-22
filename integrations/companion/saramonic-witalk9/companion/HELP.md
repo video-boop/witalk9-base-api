@@ -19,7 +19,7 @@ on a trusted network.
 
 | Action | What it does |
 |---|---|
-| Pack: mic kill | Mute, unmute or toggle one headset's mic |
+| Pack: mic kill | Mute, unmute or toggle one headset's mic. Mute switches the pack to Listen Only (which reliably silences it) and unmute puts its talk mode back |
 | Talk: private line to one pack | Talk from the base to one pack. Use Start on press and Stop on release for push-to-talk |
 | Talk: all-call / group call | Talk to everyone (group 1) or to one group |
 | Talk: stop all talk / calls | Ends any private talk or call |
@@ -35,8 +35,22 @@ on a trusted network.
 ## Feedbacks
 
 Pack mic muted, pack online, pack low battery, private talk active, call active, group
-routed, scene active, kill active, base not reachable, and two flashing ones: **pack needs
+routed, scene active, kill active, base not reachable, **pack meter** (battery and signal bars, see below), and two flashing ones: **pack needs
 attention** and **any pack needs attention**.
+
+## Pack meters
+
+The **Pack meter** feedback draws a battery (4 segments) and signal (5 bars) on any button:
+
+- Green when healthy, yellow in the middle, red when low.
+- Blue battery while charging; full battery when charge is complete.
+- Grey outlines when the pack is offline. The base keeps stale readings for offline packs,
+  so they are ignored.
+- Options: show battery, signal or both; at the bottom or top of the button; small or large.
+
+The **Pack meters** preset section has one button per pack: name and status on top, meters
+at the bottom. It turns dark red when muted, grey when offline and flashes orange on a
+health alert. Press it to make the pack signal so you can find it.
 
 ## Pack health
 
@@ -64,11 +78,12 @@ that any kill muted. A pack you unmute by hand while a kill is on stays unmuted.
 `call_group`, `last_scene`, `alert_text`, `alert_count`, `kill_active`, `gain_4w_in`,
 `gain_4w_out`, `gain_35_mic`, `gain_35_out`, and for each pack 1-16: `pack_N_name`,
 `pack_N_status` (LIVE / MUTED / OFFLINE / UNPAIRED), `pack_N_alert`, `pack_N_online`,
-`pack_N_muted`, `pack_N_battery` (0-4), `pack_N_rssi` (0-5).
+`pack_N_muted`, `pack_N_battery` (0-4), `pack_N_rssi` (0-5), `pack_N_charge` (CHARGING /
+FULL), `pack_N_meter` (short text such as `B3 S4`).
 
 ## Presets
 
-Ready-made buttons: Director (kill all, director talk, restore, kill Directing, kill
+Ready-made buttons: pack meters on every pack, Director (kill all, director talk, restore, kill Directing, kill
 Production), pack HEALTH, mic kill and hold-to-talk on every pack, all-call and group
 calls, gain up/down, USB routing per group, and scene recall for `show`, `rehearsal` and
 `break`.
