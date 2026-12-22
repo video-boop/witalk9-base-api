@@ -20,12 +20,12 @@ node tools/console/server.mjs --base 192.168.0.60
 
 Then open http://127.0.0.1:8090.
 
-| Option | Default | Meaning |
-|---|---|---|
-| `--base <ip>` | `192.168.0.60` | The base's IP address (Settings > Network on the base) |
-| `--port <n>` | `8090` | Port for the console |
-| `--listen <ip>` | `127.0.0.1` | Use `0.0.0.0` to open it from other devices, e.g. a tablet at front of house |
-| `--sim` | off | Use a built-in simulated base, for trying it without hardware |
+| Option          | Default        | Meaning                                                                      |
+| --------------- | -------------- | ---------------------------------------------------------------------------- |
+| `--base <ip>`   | `192.168.0.60` | The base's IP address (Settings > Network on the base)                       |
+| `--port <n>`    | `8090`         | Port for the console                                                         |
+| `--listen <ip>` | `127.0.0.1`    | Use `0.0.0.0` to open it from other devices, e.g. a tablet at front of house |
+| `--sim`         | off            | Use a built-in simulated base, for trying it without hardware                |
 
 ## How it works
 

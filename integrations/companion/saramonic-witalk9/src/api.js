@@ -57,16 +57,18 @@ export function getPack(state, pack) {
 // Headset talk modes (audio_mode).
 export const AUDIO_MODE = { TALK: 0, LISTEN_ONLY: 1, TALK_LISTEN: 2, LISTEN_PTT: 3 }
 
-// A pack counts as muted when it can't be heard: in Listen Only mode, or with the base's
-// mute flag set.
-//
-// How muting works: on some firmware the base stores `mute_state` but doesn't pass it on to
-// the headset, so the mic stays live. Switching the pack to
-// Listen Only does silence its mic, confirmed on a live base. So mute = Listen Only + flag,
-// unmute = the previous talk mode + flag cleared.
+// Two different things silence a headset:
+// - Muted from here: the pack is in Listen Only mode. This is what mute/kill controls, because
+//   switching to Listen Only reliably silences the mic (confirmed on a live base).
+// - Mic off on the headset: `mute_state` mirrors the headset's own mic button. The base
+//   reports it, but writing it doesn't reliably mute or unmute, so this module only reads it.
 export function isPackMuted(state, pack) {
-	const h = getPack(state, pack)
-	return !!h && (h.audio_mode === AUDIO_MODE.LISTEN_ONLY || h.mute_state === 1)
+	return getPack(state, pack)?.audio_mode === AUDIO_MODE.LISTEN_ONLY
+}
+
+// The headset's own mic button is off.
+export function isMicOff(state, pack) {
+	return getPack(state, pack)?.mute_state === 1
 }
 
 export function isPackOnline(state, pack) {
@@ -103,10 +105,8 @@ export function muteManyBody(state, changes, memory = {}) {
 		if (muted) {
 			if (target.audio_mode !== AUDIO_MODE.LISTEN_ONLY) memory[n] = target.audio_mode
 			slot.audio_mode = AUDIO_MODE.LISTEN_ONLY
-			slot.mute_state = 1
 		} else {
 			slot.audio_mode = talkModeFor(state, n, memory[n])
-			slot.mute_state = 0
 			delete memory[n]
 		}
 		headset[n - 1] = slot
@@ -116,8 +116,8 @@ export function muteManyBody(state, changes, memory = {}) {
 
 export const AUDIO_MODE_LABELS = ['Talk', 'Listen Only', 'Talk & Listen', 'Listen & PTT']
 
-// Set one pack's talk mode. Listen Only also sets the mute flag, so it reads as muted
-// everywhere; any other mode clears it and forgets the remembered pre-mute mode.
+// Set one pack's talk mode. Listen Only counts as muted; any other mode forgets the
+// remembered pre-mute mode. The headset's own mic button (mute_state) is left alone.
 export function talkModeBody(state, pack, mode, memory = {}) {
 	const n = Number(pack)
 	const m = Number(mode)
@@ -126,7 +126,6 @@ export function talkModeBody(state, pack, mode, memory = {}) {
 	if (!target) throw new Error(`No headset slot ${pack}`)
 	const slot = Object.fromEntries(HEADSET_WRITE_FIELDS.map((f) => [f, target[f]]))
 	slot.audio_mode = m
-	slot.mute_state = m === AUDIO_MODE.LISTEN_ONLY ? 1 : 0
 	if (m === AUDIO_MODE.LISTEN_ONLY) {
 		if (target.audio_mode !== AUDIO_MODE.LISTEN_ONLY) memory[n] = target.audio_mode
 	} else delete memory[n]

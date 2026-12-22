@@ -1,4 +1,14 @@
-import { AUDIO_MODE_LABELS, IO, deepEqual, getPack, isPackMuted, isPackOnline, isRouted, talkingToPack } from './api.js'
+import {
+	AUDIO_MODE_LABELS,
+	IO,
+	deepEqual,
+	getPack,
+	isMicOff,
+	isPackMuted,
+	isPackOnline,
+	isRouted,
+	talkingToPack,
+} from './api.js'
 import { drawPackMeter } from './meters.js'
 
 const RED = 0xcc0000
@@ -17,10 +27,18 @@ export function UpdateFeedbacks(self) {
 	self.setFeedbackDefinitions({
 		pack_muted: {
 			type: 'boolean',
-			name: 'Pack: mic is muted',
+			name: 'Pack: muted from Companion (Listen Only)',
 			defaultStyle: { bgcolor: RED, color: WHITE },
 			options: [packOption],
 			callback: ({ options }) => !!s() && isPackMuted(s(), Number(options.pack)),
+		},
+
+		pack_mic_off: {
+			type: 'boolean',
+			name: 'Pack: mic is off on the headset (its own button)',
+			defaultStyle: { bgcolor: 0x5a4500, color: WHITE },
+			options: [packOption],
+			callback: ({ options }) => !!s() && isMicOff(s(), Number(options.pack)),
 		},
 
 		pack_online: {

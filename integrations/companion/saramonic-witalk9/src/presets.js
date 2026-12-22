@@ -91,6 +91,7 @@ export function UpdatePresets(self) {
 			style: { ...style(`$(${L}:pack_${n}_name)\\n$(${L}:pack_${n}_status)`), size: '14', alignment: 'center:top' },
 			steps: [{ down: [{ actionId: 'locate_pack', options: { pack: n, mode: 'start' } }], up: [] }],
 			feedbacks: [
+				{ feedbackId: 'pack_mic_off', options: { pack: n }, style: { bgcolor: 0x5a4500, color: WHITE } },
 				{ feedbackId: 'pack_muted', options: { pack: n }, style: { bgcolor: 0x4d0000, color: WHITE } },
 				offline,
 				{ feedbackId: 'pack_alert', options: { pack: n, flash: true }, style: { bgcolor: ORANGE, color: BLACK } },
@@ -106,6 +107,7 @@ export function UpdatePresets(self) {
 			},
 			steps: [{ down: [{ actionId: 'pack_mute', options: { pack: n, mode: 'toggle' } }], up: [] }],
 			feedbacks: [
+				{ feedbackId: 'pack_mic_off', options: { pack: n }, style: { bgcolor: 0x5a4500, color: WHITE } },
 				{ feedbackId: 'pack_muted', options: { pack: n }, style: { bgcolor: RED, color: WHITE } },
 				offline,
 				{ feedbackId: 'pack_alert', options: { pack: n, flash: true }, style: { bgcolor: ORANGE, color: BLACK } },

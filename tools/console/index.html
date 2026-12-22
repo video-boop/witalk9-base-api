@@ -1,331 +1,721 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WiTalk Console</title>
-<style>
-	:root {
-		--bg: #111316; --panel: #1a1d22; --line: #2a2f37; --text: #e8eaed; --dim: #8b929c;
-		--good: #00c853; --mid: #ffc400; --bad: #ff1744; --charge: #00b0ff; --on: #1f7a3f; --off: #262a31;
-		--accent: #4c8dff;
-	}
-	* { box-sizing: border-box; }
-	body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
-	header { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--line); }
-	header h1 { font-size: 16px; margin: 0; font-weight: 600; }
-	header .meta { color: var(--dim); font-size: 13px; }
-	.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--bad); flex: none; }
-	.dot.ok { background: var(--good); }
-	#err { margin-left: auto; color: var(--bad); font-size: 13px; }
-	main { display: grid; grid-template-columns: minmax(280px, 340px) 1fr; gap: 16px; padding: 16px 20px; }
-	@media (max-width: 900px) { main { grid-template-columns: 1fr; } }
-	section { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
-	section h2 { margin: 0 0 12px; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); }
-	.span2 { grid-column: 1 / -1; }
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WiTalk Console</title>
+    <style>
+      :root {
+        --bg: #111316;
+        --panel: #1a1d22;
+        --line: #2a2f37;
+        --text: #e8eaed;
+        --dim: #8b929c;
+        --good: #00c853;
+        --mid: #ffc400;
+        --bad: #ff1744;
+        --charge: #00b0ff;
+        --on: #1f7a3f;
+        --off: #262a31;
+        --accent: #4c8dff;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          14px/1.4 system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 20px;
+        border-bottom: 1px solid var(--line);
+      }
+      header h1 {
+        font-size: 16px;
+        margin: 0;
+        font-weight: 600;
+      }
+      header .meta {
+        color: var(--dim);
+        font-size: 13px;
+      }
+      .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--bad);
+        flex: none;
+      }
+      .dot.ok {
+        background: var(--good);
+      }
+      #err {
+        margin-left: auto;
+        color: var(--bad);
+        font-size: 13px;
+      }
+      main {
+        display: grid;
+        grid-template-columns: minmax(280px, 340px) 1fr;
+        gap: 16px;
+        padding: 16px 20px;
+      }
+      @media (max-width: 900px) {
+        main {
+          grid-template-columns: 1fr;
+        }
+      }
+      section {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 14px 16px;
+      }
+      section h2 {
+        margin: 0 0 12px;
+        font-size: 13px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--dim);
+      }
+      .span2 {
+        grid-column: 1 / -1;
+      }
 
-	/* gains */
-	.gain { display: grid; grid-template-columns: 90px 1fr 36px; align-items: center; gap: 10px; margin: 10px 0; }
-	.gain label { color: var(--dim); }
-	.gain output { text-align: right; font-variant-numeric: tabular-nums; }
-	input[type=range] { width: 100%; accent-color: var(--accent); }
-	.note { color: var(--dim); font-size: 12px; margin-top: 8px; }
+      /* gains */
+      .gain {
+        display: grid;
+        grid-template-columns: 90px 1fr 36px;
+        align-items: center;
+        gap: 10px;
+        margin: 10px 0;
+      }
+      .gain label {
+        color: var(--dim);
+      }
+      .gain output {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      input[type="range"] {
+        width: 100%;
+        accent-color: var(--accent);
+      }
+      .note {
+        color: var(--dim);
+        font-size: 12px;
+        margin-top: 8px;
+      }
 
-	/* routing grid */
-	table { border-collapse: collapse; width: 100%; }
-	th, td { padding: 4px; text-align: center; }
-	th { color: var(--dim); font-weight: 500; font-size: 12px; }
-	th.row { text-align: left; color: var(--text); font-size: 13px; white-space: nowrap; padding-right: 12px; }
-	.cell { width: 100%; min-width: 34px; height: 30px; border-radius: 5px; border: 1px solid var(--line);
-		background: var(--off); color: var(--dim); cursor: pointer; font: inherit; font-size: 12px; }
-	.cell.on { background: var(--on); color: #fff; border-color: #2c9d55; }
-	.cell:disabled { opacity: .5; cursor: progress; }
-	.sechead { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-	.sechead h2 { margin: 0; }
-	.allbtns { margin-left: auto; display: flex; gap: 6px; }
-	button.btn.small { flex: none; height: 28px; padding: 0 10px; font-size: 12px; }
-	td.rowacts { white-space: nowrap; padding-left: 8px; }
-	button.mini { height: 26px; padding: 0 8px; margin-left: 3px; border-radius: 5px; border: 1px solid var(--line);
-		background: transparent; color: var(--dim); cursor: pointer; font: inherit; font-size: 12px; }
-	button.mini:hover { color: var(--text); border-color: #555; }
-	button[data-all]:disabled { opacity: .5; cursor: progress; }
-	.cell:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+      /* routing grid */
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      th,
+      td {
+        padding: 4px;
+        text-align: center;
+      }
+      th {
+        color: var(--dim);
+        font-weight: 500;
+        font-size: 12px;
+      }
+      th.row {
+        text-align: left;
+        color: var(--text);
+        font-size: 13px;
+        white-space: nowrap;
+        padding-right: 12px;
+      }
+      .cell {
+        width: 100%;
+        min-width: 34px;
+        height: 30px;
+        border-radius: 5px;
+        border: 1px solid var(--line);
+        background: var(--off);
+        color: var(--dim);
+        cursor: pointer;
+        font: inherit;
+        font-size: 12px;
+      }
+      .cell.on {
+        background: var(--on);
+        color: #fff;
+        border-color: #2c9d55;
+      }
+      .cell:disabled {
+        opacity: 0.5;
+        cursor: progress;
+      }
+      .sechead {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+      }
+      .sechead h2 {
+        margin: 0;
+      }
+      .allbtns {
+        margin-left: auto;
+        display: flex;
+        gap: 6px;
+      }
+      button.btn.small {
+        flex: none;
+        height: 28px;
+        padding: 0 10px;
+        font-size: 12px;
+      }
+      td.rowacts {
+        white-space: nowrap;
+        padding-left: 8px;
+      }
+      button.mini {
+        height: 26px;
+        padding: 0 8px;
+        margin-left: 3px;
+        border-radius: 5px;
+        border: 1px solid var(--line);
+        background: transparent;
+        color: var(--dim);
+        cursor: pointer;
+        font: inherit;
+        font-size: 12px;
+      }
+      button.mini:hover {
+        color: var(--text);
+        border-color: #555;
+      }
+      button[data-all]:disabled {
+        opacity: 0.5;
+        cursor: progress;
+      }
+      .cell:focus-visible,
+      button:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
 
-	/* roster */
-	.roster { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
-	.pack { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: #15181c; }
-	.pack.muted { border-color: #6b1a1a; background: #241416; }
-	.pack.offline { opacity: .55; }
-	.pack.alert { border-color: #ff7a00; }
-	.pack .top { display: flex; align-items: baseline; gap: 6px; }
-	.pack .num { color: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums; }
-	.pack .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.pack .role { color: var(--dim); font-size: 12px; margin-left: auto; white-space: nowrap; }
-	.pack .status { font-size: 12px; margin: 4px 0 8px; color: var(--dim); }
-	.pack .status b { color: var(--text); font-weight: 600; }
-	.meters { display: flex; align-items: flex-end; gap: 14px; height: 18px; margin-bottom: 10px; }
-	.batt { display: flex; align-items: center; }
-	.batt .body { display: grid; grid-template-columns: repeat(4, 8px); gap: 2px; padding: 2px; border: 1.5px solid #ccc; border-radius: 3px; height: 16px; }
-	.batt .nub { width: 3px; height: 7px; background: #ccc; border-radius: 0 1px 1px 0; }
-	.batt .seg { border-radius: 1px; }
-	.sig { display: flex; align-items: flex-end; gap: 2px; height: 16px; }
-	.sig span { width: 5px; background: #3a3f47; border-radius: 1px; }
-	.off .batt .body, .off .batt .nub { border-color: #555; background-color: transparent; }
-	.off .batt .nub { background: #555; }
-	.off .sig span { background: transparent; border: 1px solid #555; }
-	.pack .buttons { display: flex; gap: 6px; }
-	button.btn { flex: 1; height: 30px; border-radius: 5px; border: 1px solid var(--line); background: var(--off); color: var(--text); cursor: pointer; font: inherit; font-size: 13px; }
-	button.btn.mute.on { background: #8a1c1c; border-color: #b02a2a; }
-	button.btn:disabled { opacity: .5; cursor: default; }
-	.empty { color: var(--dim); }
-</style>
-</head>
-<body>
-<header>
-	<span class="dot" id="dot" title="Connection"></span>
-	<h1 id="title">WiTalk Console</h1>
-	<span class="meta" id="meta">Connecting…</span>
-	<span id="err" role="status" aria-live="polite"></span>
-</header>
-<main>
-	<section aria-labelledby="h-gains">
-		<h2 id="h-gains">Gains</h2>
-		<div id="gains"></div>
-		<p class="note">The base has these four gains only. There is no per-headset mic gain, and no gain on USB.</p>
-	</section>
-	<section aria-labelledby="h-route">
-		<div class="sechead">
-			<h2 id="h-route">Routing: which groups each input and output carries</h2>
-			<span class="allbtns">
-				<button class="btn small" data-all="all" data-on="1">Route all on</button>
-				<button class="btn small" data-all="all" data-on="0">Route all off</button>
-			</span>
-		</div>
-		<table id="grid" aria-describedby="h-route"></table>
-	</section>
-	<section class="span2" aria-labelledby="h-roster">
-		<h2 id="h-roster">Headsets</h2>
-		<div class="roster" id="roster"><p class="empty">Waiting for the base…</p></div>
-	</section>
-</main>
-<script>
-const IO = [
-	{ id: '4w_in', label: '4-wire in', domain: 'line_param', flags: 'line_in_group_flags', gain: 'input_gain_value' },
-	{ id: '4w_out', label: '4-wire out', domain: 'line_param', flags: 'line_out_group_flags', gain: 'output_gain_value' },
-	{ id: '35_mic', label: '3.5mm mic', domain: 'call_voice', flags: 'mic_group_flags', gain: 'mic_gain_value' },
-	{ id: '35_out', label: '3.5mm out', domain: 'call_voice', flags: 'hp_group_flags', gain: 'out_gain_value' },
-	{ id: 'usb_in', label: 'USB in', domain: 'uac_param', flags: 'uac_in_group_flags' },
-	{ id: 'usb_out', label: 'USB out', domain: 'uac_param', flags: 'uac_out_group_flags' },
-]
-const ROLES = ['Directing', 'Switcher', 'Production', 'Cam', 'Audio', 'Lighting', 'Roaming', 'Unassigned']
-const COLORS = { good: 'var(--good)', mid: 'var(--mid)', bad: 'var(--bad)', charge: 'var(--charge)' }
-const $ = (id) => document.getElementById(id)
-let state = null
-let dragging = null // gain slider being moved: don't overwrite it from polls
-let busy = false
+      /* roster */
+      .roster {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+        gap: 10px;
+      }
+      .pack {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px 12px;
+        background: #15181c;
+      }
+      .pack.muted {
+        border-color: #6b1a1a;
+        background: #241416;
+      }
+      .pack.offline {
+        opacity: 0.55;
+      }
+      .pack.alert {
+        border-color: #ff7a00;
+      }
+      .pack .top {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+      }
+      .pack .num {
+        color: var(--dim);
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+      .pack .name {
+        font-weight: 600;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .pack .role {
+        color: var(--dim);
+        font-size: 12px;
+        margin-left: auto;
+        white-space: nowrap;
+      }
+      .pack .status {
+        font-size: 12px;
+        margin: 4px 0 8px;
+        color: var(--dim);
+      }
+      .pack .status b {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .meters {
+        display: flex;
+        align-items: flex-end;
+        gap: 14px;
+        height: 18px;
+        margin-bottom: 10px;
+      }
+      .batt {
+        display: flex;
+        align-items: center;
+      }
+      .batt .body {
+        display: grid;
+        grid-template-columns: repeat(4, 8px);
+        gap: 2px;
+        padding: 2px;
+        border: 1.5px solid #ccc;
+        border-radius: 3px;
+        height: 16px;
+      }
+      .batt .nub {
+        width: 3px;
+        height: 7px;
+        background: #ccc;
+        border-radius: 0 1px 1px 0;
+      }
+      .batt .seg {
+        border-radius: 1px;
+      }
+      .sig {
+        display: flex;
+        align-items: flex-end;
+        gap: 2px;
+        height: 16px;
+      }
+      .sig span {
+        width: 5px;
+        background: #3a3f47;
+        border-radius: 1px;
+      }
+      .off .batt .body,
+      .off .batt .nub {
+        border-color: #555;
+        background-color: transparent;
+      }
+      .off .batt .nub {
+        background: #555;
+      }
+      .off .sig span {
+        background: transparent;
+        border: 1px solid #555;
+      }
+      .pack .buttons {
+        display: flex;
+        gap: 6px;
+      }
+      button.btn {
+        flex: 1;
+        height: 30px;
+        border-radius: 5px;
+        border: 1px solid var(--line);
+        background: var(--off);
+        color: var(--text);
+        cursor: pointer;
+        font: inherit;
+        font-size: 13px;
+      }
+      button.btn.mute.on {
+        background: #8a1c1c;
+        border-color: #b02a2a;
+      }
+      button.btn:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      .empty {
+        color: var(--dim);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <span class="dot" id="dot" title="Connection"></span>
+      <h1 id="title">WiTalk Console</h1>
+      <span class="meta" id="meta">Connecting…</span>
+      <span id="err" role="status" aria-live="polite"></span>
+    </header>
+    <main>
+      <section aria-labelledby="h-gains">
+        <h2 id="h-gains">Gains</h2>
+        <div id="gains"></div>
+        <p class="note">
+          The base has these four gains only. There is no per-headset mic gain,
+          and no gain on USB.
+        </p>
+      </section>
+      <section aria-labelledby="h-route">
+        <div class="sechead">
+          <h2 id="h-route">
+            Routing: which groups each input and output carries
+          </h2>
+          <span class="allbtns">
+            <button class="btn small" data-all="all" data-on="1">
+              Route all on
+            </button>
+            <button class="btn small" data-all="all" data-on="0">
+              Route all off
+            </button>
+          </span>
+        </div>
+        <table id="grid" aria-describedby="h-route"></table>
+      </section>
+      <section class="span2" aria-labelledby="h-roster">
+        <h2 id="h-roster">Headsets</h2>
+        <div class="roster" id="roster">
+          <p class="empty">Waiting for the base…</p>
+        </div>
+      </section>
+    </main>
+    <script>
+      const IO = [
+        {
+          id: "4w_in",
+          label: "4-wire in",
+          domain: "line_param",
+          flags: "line_in_group_flags",
+          gain: "input_gain_value",
+        },
+        {
+          id: "4w_out",
+          label: "4-wire out",
+          domain: "line_param",
+          flags: "line_out_group_flags",
+          gain: "output_gain_value",
+        },
+        {
+          id: "35_mic",
+          label: "3.5mm mic",
+          domain: "call_voice",
+          flags: "mic_group_flags",
+          gain: "mic_gain_value",
+        },
+        {
+          id: "35_out",
+          label: "3.5mm out",
+          domain: "call_voice",
+          flags: "hp_group_flags",
+          gain: "out_gain_value",
+        },
+        {
+          id: "usb_in",
+          label: "USB in",
+          domain: "uac_param",
+          flags: "uac_in_group_flags",
+        },
+        {
+          id: "usb_out",
+          label: "USB out",
+          domain: "uac_param",
+          flags: "uac_out_group_flags",
+        },
+      ];
+      const ROLES = [
+        "Directing",
+        "Switcher",
+        "Production",
+        "Cam",
+        "Audio",
+        "Lighting",
+        "Roaming",
+        "Unassigned",
+      ];
+      const COLORS = {
+        good: "var(--good)",
+        mid: "var(--mid)",
+        bad: "var(--bad)",
+        charge: "var(--charge)",
+      };
+      const $ = (id) => document.getElementById(id);
+      let state = null;
+      let dragging = null; // gain slider being moved: don't overwrite it from polls
+      let busy = false;
 
-async function api(path, body) {
-	const res = await fetch(path, body
-		? { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-WiTalk-Console': '1' }, body: JSON.stringify(body) }
-		: {})
-	const data = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }))
-	if (!data.ok) throw new Error(data.error || `HTTP ${res.status}`)
-	return data
-}
+      async function api(path, body) {
+        const res = await fetch(
+          path,
+          body
+            ? {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  "X-WiTalk-Console": "1",
+                },
+                body: JSON.stringify(body),
+              }
+            : {},
+        );
+        const data = await res
+          .json()
+          .catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
+        if (!data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        return data;
+      }
 
-async function poll() {
-	if (busy) return
-	try {
-		apply(await api('/api/state'))
-	} catch (e) {
-		showError(e)
-	}
-}
+      async function poll() {
+        if (busy) return;
+        try {
+          apply(await api("/api/state"));
+        } catch (e) {
+          showError(e);
+        }
+      }
 
-async function act(path, body) {
-	busy = true
-	try {
-		apply(await api(path, body))
-	} catch (e) {
-		showError(e)
-	} finally {
-		busy = false
-	}
-}
+      async function act(path, body) {
+        busy = true;
+        try {
+          apply(await api(path, body));
+        } catch (e) {
+          showError(e);
+        } finally {
+          busy = false;
+        }
+      }
 
-function showError(e) {
-	$('dot').classList.remove('ok')
-	$('err').textContent = e.message
-}
+      function showError(e) {
+        $("dot").classList.remove("ok");
+        $("err").textContent = e.message;
+      }
 
-function apply({ state: s, source }) {
-	state = s
-	$('dot').classList.add('ok')
-	$('err').textContent = ''
-	$('title').textContent = s.device_name || 'WiTalk Base'
-	const fw = (s.device_firmware_current_version || []).join('.')
-	const online = (s.headset || []).filter((h) => h.pair_state === 1 && h.connect_state === 1).length
-	const paired = (s.headset || []).filter((h) => h.pair_state === 1).length
-	$('meta').textContent = `Firmware ${fw} · ${online} of ${paired} headsets online · ${source}`
-	renderGains()
-	renderGrid()
-	renderRoster()
-}
+      function apply({ state: s, source }) {
+        state = s;
+        $("dot").classList.add("ok");
+        $("err").textContent = "";
+        $("title").textContent = s.device_name || "WiTalk Base";
+        const fw = (s.device_firmware_current_version || []).join(".");
+        const online = (s.headset || []).filter(
+          (h) => h.pair_state === 1 && h.connect_state === 1,
+        ).length;
+        const paired = (s.headset || []).filter(
+          (h) => h.pair_state === 1,
+        ).length;
+        $("meta").textContent =
+          `Firmware ${fw} · ${online} of ${paired} headsets online · ${source}`;
+        renderGains();
+        renderGrid();
+        renderRoster();
+      }
 
-// ---------- gains ----------
-function renderGains() {
-	const box = $('gains')
-	if (!box.childElementCount) {
-		for (const io of IO.filter((x) => x.gain)) {
-			const row = document.createElement('div')
-			row.className = 'gain'
-			row.innerHTML = `<label for="g-${io.id}">${io.label}</label>
+      // ---------- gains ----------
+      function renderGains() {
+        const box = $("gains");
+        if (!box.childElementCount) {
+          for (const io of IO.filter((x) => x.gain)) {
+            const row = document.createElement("div");
+            row.className = "gain";
+            row.innerHTML = `<label for="g-${io.id}">${io.label}</label>
 				<input type="range" id="g-${io.id}" min="0" max="100" step="1">
-				<output id="o-${io.id}" for="g-${io.id}"></output>`
-			box.append(row)
-			const input = row.querySelector('input')
-			let timer = null
-			input.addEventListener('input', () => {
-				dragging = io.id
-				$(`o-${io.id}`).textContent = input.value
-				clearTimeout(timer)
-				timer = setTimeout(() => sendGain(io.id, input.value), 120)
-			})
-			input.addEventListener('change', () => {
-				clearTimeout(timer)
-				sendGain(io.id, input.value).then(() => (dragging = null))
-			})
-		}
-	}
-	for (const io of IO.filter((x) => x.gain)) {
-		if (dragging === io.id) continue
-		const v = state[io.domain]?.[io.gain] ?? 0
-		$(`g-${io.id}`).value = v
-		$(`o-${io.id}`).textContent = v
-	}
-}
+				<output id="o-${io.id}" for="g-${io.id}"></output>`;
+            box.append(row);
+            const input = row.querySelector("input");
+            let timer = null;
+            input.addEventListener("input", () => {
+              dragging = io.id;
+              $(`o-${io.id}`).textContent = input.value;
+              clearTimeout(timer);
+              timer = setTimeout(() => sendGain(io.id, input.value), 120);
+            });
+            input.addEventListener("change", () => {
+              clearTimeout(timer);
+              sendGain(io.id, input.value).then(() => (dragging = null));
+            });
+          }
+        }
+        for (const io of IO.filter((x) => x.gain)) {
+          if (dragging === io.id) continue;
+          const v = state[io.domain]?.[io.gain] ?? 0;
+          $(`g-${io.id}`).value = v;
+          $(`o-${io.id}`).textContent = v;
+        }
+      }
 
-function sendGain(io, value) {
-	return act('/api/gain', { io, value: Number(value) })
-}
+      function sendGain(io, value) {
+        return act("/api/gain", { io, value: Number(value) });
+      }
 
-// ---------- routing grid ----------
-function groupTitle(g) {
-	const packs = (state.headset || [])
-		.map((h, i) => ({ h, n: i + 1 }))
-		.filter(({ h }) => h.pair_state === 1 && (h.chnnelB === g || (g === 1 && h.chnnelA === 1)))
-		.map(({ h, n }) => h.name || `Pack ${n}`)
-	return `Group ${g}${g === 1 ? ' (leaders / everyone)' : ''}${packs.length ? ': ' + packs.join(', ') : ': no paired headsets'}`
-}
+      // ---------- routing grid ----------
+      function groupTitle(g) {
+        const packs = (state.headset || [])
+          .map((h, i) => ({ h, n: i + 1 }))
+          .filter(
+            ({ h }) =>
+              h.pair_state === 1 &&
+              (h.chnnelB === g || (g === 1 && h.chnnelA === 1)),
+          )
+          .map(({ h, n }) => h.name || `Pack ${n}`);
+        return `Group ${g}${g === 1 ? " (leaders / everyone)" : ""}${packs.length ? ": " + packs.join(", ") : ": no paired headsets"}`;
+      }
 
-function renderGrid() {
-	const t = $('grid')
-	let html = '<thead><tr><th></th>'
-	for (let g = 1; g <= 8; g++) html += `<th scope="col" title="${esc(groupTitle(g))}">G${g}</th>`
-	html += '<th></th></tr></thead><tbody>'
-	for (const io of IO) {
-		html += `<tr><th scope="row" class="row">${io.label}</th>`
-		const flags = state[io.domain]?.[io.flags] || []
-		for (let g = 1; g <= 8; g++) {
-			const on = flags[g - 1] === true
-			html += `<td><button class="cell${on ? ' on' : ''}" data-io="${io.id}" data-g="${g}" aria-pressed="${on}"
-				aria-label="${io.label}, group ${g}: ${on ? 'on' : 'off'}">${on ? 'ON' : '–'}</button></td>`
-		}
-		html += `<td class="rowacts"><button class="mini" data-all="${io.id}" data-on="1" aria-label="${io.label}: all groups on">All</button><button class="mini" data-all="${io.id}" data-on="0" aria-label="${io.label}: all groups off">None</button></td></tr>`
-	}
-	t.innerHTML = html + '</tbody>'
-}
+      function renderGrid() {
+        const t = $("grid");
+        let html = "<thead><tr><th></th>";
+        for (let g = 1; g <= 8; g++)
+          html += `<th scope="col" title="${esc(groupTitle(g))}">G${g}</th>`;
+        html += "<th></th></tr></thead><tbody>";
+        for (const io of IO) {
+          html += `<tr><th scope="row" class="row">${io.label}</th>`;
+          const flags = state[io.domain]?.[io.flags] || [];
+          for (let g = 1; g <= 8; g++) {
+            const on = flags[g - 1] === true;
+            html += `<td><button class="cell${on ? " on" : ""}" data-io="${io.id}" data-g="${g}" aria-pressed="${on}"
+				aria-label="${io.label}, group ${g}: ${on ? "on" : "off"}">${on ? "ON" : "–"}</button></td>`;
+          }
+          html += `<td class="rowacts"><button class="mini" data-all="${io.id}" data-on="1" aria-label="${io.label}: all groups on">All</button><button class="mini" data-all="${io.id}" data-on="0" aria-label="${io.label}: all groups off">None</button></td></tr>`;
+        }
+        t.innerHTML = html + "</tbody>";
+      }
 
-// All on / all off: one row (data-all = io id) or the whole grid (data-all = "all").
-document.addEventListener('click', (e) => {
-	const b = e.target.closest('button[data-all]')
-	if (!b) return
-	b.disabled = true
-	act('/api/route_all', { io: b.dataset.all, on: b.dataset.on === '1' }).finally(() => (b.disabled = false))
-})
+      // All on / all off: one row (data-all = io id) or the whole grid (data-all = "all").
+      document.addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-all]");
+        if (!b) return;
+        b.disabled = true;
+        act("/api/route_all", {
+          io: b.dataset.all,
+          on: b.dataset.on === "1",
+        }).finally(() => (b.disabled = false));
+      });
 
-$('grid').addEventListener('click', (e) => {
-	const b = e.target.closest('button.cell')
-	if (!b) return
-	const on = b.getAttribute('aria-pressed') !== 'true'
-	b.disabled = true
-	act('/api/route', { io: b.dataset.io, group: Number(b.dataset.g), on })
-})
+      $("grid").addEventListener("click", (e) => {
+        const b = e.target.closest("button.cell");
+        if (!b) return;
+        const on = b.getAttribute("aria-pressed") !== "true";
+        b.disabled = true;
+        act("/api/route", { io: b.dataset.io, group: Number(b.dataset.g), on });
+      });
 
-// ---------- roster ----------
-function level(v, max) {
-	if (v <= 1) return COLORS.bad
-	if (v <= Math.floor(max / 2)) return COLORS.mid
-	return COLORS.good
-}
+      // ---------- roster ----------
+      function level(v, max) {
+        if (v <= 1) return COLORS.bad;
+        if (v <= Math.floor(max / 2)) return COLORS.mid;
+        return COLORS.good;
+      }
 
-function battery(h, online) {
-	const full = h.charge_state === 3
-	const lv = full ? 4 : Math.max(0, Math.min(4, h.electric_quantity | 0))
-	const color = h.charge_state === 2 ? COLORS.charge : level(lv, 4)
-	let segs = ''
-	for (let i = 0; i < 4; i++) segs += `<span class="seg" style="background:${online && i < lv ? color : 'transparent'}"></span>`
-	const text = !online ? 'offline' : h.charge_state === 2 ? `charging, ${lv} of 4` : full ? 'fully charged' : `${lv} of 4`
-	return `<span class="batt" role="img" aria-label="Battery ${text}" title="Battery ${text}"><span class="body">${segs}</span><span class="nub"></span></span>`
-}
+      function battery(h, online) {
+        const full = h.charge_state === 3;
+        const lv = full ? 4 : Math.max(0, Math.min(4, h.electric_quantity | 0));
+        const color = h.charge_state === 2 ? COLORS.charge : level(lv, 4);
+        let segs = "";
+        for (let i = 0; i < 4; i++)
+          segs += `<span class="seg" style="background:${online && i < lv ? color : "transparent"}"></span>`;
+        const text = !online
+          ? "offline"
+          : h.charge_state === 2
+            ? `charging, ${lv} of 4`
+            : full
+              ? "fully charged"
+              : `${lv} of 4`;
+        return `<span class="batt" role="img" aria-label="Battery ${text}" title="Battery ${text}"><span class="body">${segs}</span><span class="nub"></span></span>`;
+      }
 
-function signal(h, online) {
-	const lv = online ? Math.max(0, Math.min(5, h.signal_rssi | 0)) : 0
-	const color = level(lv, 5)
-	let bars = ''
-	for (let i = 0; i < 5; i++) bars += `<span style="height:${4 + i * 3}px;${online ? `background:${i < lv ? color : '#3a3f47'}` : ''}"></span>`
-	const text = online ? `${lv} of 5` : 'offline'
-	return `<span class="sig" role="img" aria-label="Signal ${text}" title="Signal ${text}">${bars}</span>`
-}
+      function signal(h, online) {
+        const lv = online ? Math.max(0, Math.min(5, h.signal_rssi | 0)) : 0;
+        const color = level(lv, 5);
+        let bars = "";
+        for (let i = 0; i < 5; i++)
+          bars += `<span style="height:${4 + i * 3}px;${online ? `background:${i < lv ? color : "#3a3f47"}` : ""}"></span>`;
+        const text = online ? `${lv} of 5` : "offline";
+        return `<span class="sig" role="img" aria-label="Signal ${text}" title="Signal ${text}">${bars}</span>`;
+      }
 
-function roleName(t) {
-	const cfg = state.role_group_config?.[t]
-	if (cfg && cfg.pos_num > 8 && cfg.group_name?.trim()) return cfg.group_name.trim()
-	return ROLES[t] ?? `Role ${t}`
-}
+      function roleName(t) {
+        const cfg = state.role_group_config?.[t];
+        if (cfg && cfg.pos_num > 8 && cfg.group_name?.trim())
+          return cfg.group_name.trim();
+        return ROLES[t] ?? `Role ${t}`;
+      }
 
-function renderRoster() {
-	const list = (state.headset || []).map((h, i) => ({ h, n: i + 1 })).filter(({ h }) => h.pair_state === 1)
-	const box = $('roster')
-	if (!list.length) {
-		box.innerHTML = '<p class="empty">No headsets are paired with this base. Pair them from the base\'s Headset Pairing page.</p>'
-		return
-	}
-	box.innerHTML = list.map(({ h, n }) => {
-		const online = h.connect_state === 1
-		const muted = h.mute_state === 1 || h.audio_mode === 1 // mute = Listen Only (see api.js)
-		const low = online && h.electric_quantity <= 1 && h.charge_state !== 2
-		const weak = online && h.signal_rssi <= 1
-		const status = !online ? 'Offline' : muted ? 'Muted' : 'Live'
-		const extra = [h.leader_sign === 1 ? 'leader' : '', h.chnnelB ? `group ${h.chnnelB}` : '', low ? 'LOW BATTERY' : '', weak ? 'WEAK SIGNAL' : '']
-			.filter(Boolean).join(' · ')
-		return `<div class="pack${muted ? ' muted' : ''}${online ? '' : ' offline off'}${low || weak ? ' alert' : ''}">
+      function renderRoster() {
+        const list = (state.headset || [])
+          .map((h, i) => ({ h, n: i + 1 }))
+          .filter(({ h }) => h.pair_state === 1);
+        const box = $("roster");
+        if (!list.length) {
+          box.innerHTML =
+            '<p class="empty">No headsets are paired with this base. Pair them from the base\'s Headset Pairing page.</p>';
+          return;
+        }
+        box.innerHTML = list
+          .map(({ h, n }) => {
+            const online = h.connect_state === 1;
+            const muted = h.audio_mode === 1; // muted from here = Listen Only (see api.js)
+            const micOff = h.mute_state === 1; // the headset's own mic button
+            const low =
+              online && h.electric_quantity <= 1 && h.charge_state !== 2;
+            const weak = online && h.signal_rssi <= 1;
+            const status = !online
+              ? "Offline"
+              : muted
+                ? "Muted"
+                : micOff
+                  ? "Mic off (headset button)"
+                  : "Live";
+            const extra = [
+              h.leader_sign === 1 ? "leader" : "",
+              h.chnnelB ? `group ${h.chnnelB}` : "",
+              low ? "LOW BATTERY" : "",
+              weak ? "WEAK SIGNAL" : "",
+            ]
+              .filter(Boolean)
+              .join(" · ");
+            return `<div class="pack${muted ? " muted" : ""}${online ? "" : " offline off"}${low || weak ? " alert" : ""}">
 			<div class="top"><span class="num">${n}</span><span class="name">${esc(h.name || `Pack ${n}`)}</span><span class="role">${esc(roleName(h.role_group_type))}</span></div>
-			<div class="status"><b>${status}</b>${extra ? ' · ' + extra : ''}</div>
+			<div class="status"><b>${status}</b>${extra ? " · " + extra : ""}</div>
 			<div class="meters">${battery(h, online)}${signal(h, online)}</div>
 			<div class="buttons">
-				<button class="btn mute${muted ? ' on' : ''}" data-act="mute" data-pack="${n}" aria-pressed="${muted}">${muted ? 'Unmute' : 'Mute'}</button>
-				<button class="btn" data-act="locate" data-pack="${n}" ${online ? '' : 'disabled'} title="Make the headset signal for 60 seconds">Locate</button>
+				<button class="btn mute${muted ? " on" : ""}" data-act="mute" data-pack="${n}" aria-pressed="${muted}">${muted ? "Unmute" : "Mute"}</button>
+				<button class="btn" data-act="locate" data-pack="${n}" ${online ? "" : "disabled"} title="Make the headset signal for 60 seconds">Locate</button>
 			</div>
-		</div>`
-	}).join('')
-}
+		</div>`;
+          })
+          .join("");
+      }
 
-$('roster').addEventListener('click', (e) => {
-	const b = e.target.closest('button.btn')
-	if (!b || b.disabled) return
-	const pack = Number(b.dataset.pack)
-	b.disabled = true
-	if (b.dataset.act === 'mute') act('/api/mute', { pack, muted: b.getAttribute('aria-pressed') !== 'true' })
-	else act('/api/locate', { pack, on: true })
-})
+      $("roster").addEventListener("click", (e) => {
+        const b = e.target.closest("button.btn");
+        if (!b || b.disabled) return;
+        const pack = Number(b.dataset.pack);
+        b.disabled = true;
+        if (b.dataset.act === "mute")
+          act("/api/mute", {
+            pack,
+            muted: b.getAttribute("aria-pressed") !== "true",
+          });
+        else act("/api/locate", { pack, on: true });
+      });
 
-function esc(s) {
-	return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
-}
+      function esc(s) {
+        return String(s).replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c],
+        );
+      }
 
-poll()
-setInterval(poll, 1000)
-</script>
-</body>
+      poll();
+      setInterval(poll, 1000);
+    </script>
+  </body>
 </html>

@@ -1,4 +1,4 @@
-import { AUDIO_MODE_LABELS, IO, PACK_COUNT, getGain, getPack, isPackMuted, talkingToPack } from './api.js'
+import { AUDIO_MODE_LABELS, IO, PACK_COUNT, getGain, getPack, isMicOff, isPackMuted, talkingToPack } from './api.js'
 import { chargeLabel } from './meters.js'
 
 export function UpdateVariableDefinitions(self) {
@@ -20,7 +20,8 @@ export function UpdateVariableDefinitions(self) {
 	}
 	for (let n = 1; n <= PACK_COUNT; n++) {
 		defs[`pack_${n}_name`] = { name: `Pack ${n}: name` }
-		defs[`pack_${n}_status`] = { name: `Pack ${n}: LIVE / MUTED / OFFLINE / UNPAIRED` }
+		defs[`pack_${n}_status`] = { name: `Pack ${n}: LIVE / MUTED / MIC OFF / OFFLINE / UNPAIRED` }
+		defs[`pack_${n}_mic_off`] = { name: `Pack ${n}: mic switched off on the headset itself (true/false)` }
 		defs[`pack_${n}_online`] = { name: `Pack ${n}: online (true/false)` }
 		defs[`pack_${n}_muted`] = { name: `Pack ${n}: mic muted (true/false)` }
 		defs[`pack_${n}_battery`] = { name: `Pack ${n}: battery level (0-4, blank when offline)` }
@@ -64,6 +65,7 @@ export function UpdateVariableValues(self) {
 		v[`pack_${n}_name`] = s ? packName(s, n) : `Pack ${n}`
 		v[`pack_${n}_online`] = h?.connect_state === 1
 		v[`pack_${n}_muted`] = isPackMuted(s, n)
+		v[`pack_${n}_mic_off`] = isMicOff(s, n)
 		v[`pack_${n}_battery`] = h?.connect_state === 1 ? h.electric_quantity : ''
 		v[`pack_${n}_rssi`] = h?.connect_state === 1 ? h.signal_rssi : ''
 		v[`pack_${n}_mode`] = h?.pair_state === 1 ? (AUDIO_MODE_LABELS[h.audio_mode] ?? '') : ''
@@ -78,7 +80,9 @@ export function UpdateVariableValues(self) {
 					? 'OFFLINE'
 					: isPackMuted(s, n)
 						? 'MUTED'
-						: 'LIVE'
+						: isMicOff(s, n)
+							? 'MIC OFF'
+							: 'LIVE'
 	}
 	self.setVariableValues(v)
 }

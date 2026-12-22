@@ -19,7 +19,7 @@ on a trusted network.
 
 | Action | What it does |
 |---|---|
-| Pack: mic kill | Mute, unmute or toggle one headset's mic. Mute switches the pack to Listen Only (which reliably silences it) and unmute puts its talk mode back |
+| Pack: mic kill | Mute, unmute or toggle one headset's mic. Mute switches the pack to Listen Only (which reliably silences it) and unmute puts its talk mode back. It can't turn on a mic that was switched off on the headset itself; those show MIC OFF |
 | Talk: private line to one pack | Talk from the base to one pack. Use Start on press and Stop on release for push-to-talk |
 | Talk: all-call / group call | Talk to everyone (group 1) or to one group |
 | Talk: stop all talk / calls | Ends any private talk or call |
@@ -36,7 +36,7 @@ on a trusted network.
 
 ## Feedbacks
 
-Pack mic muted, pack talk mode, pack online, pack low battery, private talk active, call active, group
+Pack muted (Listen Only), pack mic off on the headset, pack talk mode, pack online, pack low battery, private talk active, call active, group
 routed, scene active, kill active, base not reachable, **pack meter** (battery and signal bars, see below), and two flashing ones: **pack needs
 attention** and **any pack needs attention**.
 
@@ -79,7 +79,7 @@ that any kill muted. A pack you unmute by hand while a kill is on stays unmuted.
 `base_name`, `firmware`, `connected`, `packs_online`, `talk_pack`, `talk_pack_name`,
 `call_group`, `last_scene`, `alert_text`, `alert_count`, `kill_active`, `gain_4w_in`,
 `gain_4w_out`, `gain_35_mic`, `gain_35_out`, and for each pack 1-16: `pack_N_name`,
-`pack_N_status` (LIVE / MUTED / OFFLINE / UNPAIRED), `pack_N_alert`, `pack_N_online`,
+`pack_N_status` (LIVE / MUTED / MIC OFF / OFFLINE / UNPAIRED), `pack_N_mic_off`, `pack_N_alert`, `pack_N_online`,
 `pack_N_muted`, `pack_N_battery` (0-4), `pack_N_rssi` (0-5), `pack_N_charge` (CHARGING /
 FULL), `pack_N_meter` (short text such as `B3 S4`), `pack_N_mode` (talk mode).
 
