@@ -5,7 +5,7 @@ base: Stream Deck buttons for mic kill per pack, hold-to-talk to one pack, all-c
 gains, routing and scene recall, with live colour feedback. Source is in
 [`saramonic-witalk9/`](saramonic-witalk9).
 
-**Status:** working, v0.4.1. Tested end to end against a live base with two online packs, and builds as a Companion package. Needs Companion 4.1 or later
+**Status:** working, v0.5.0. Tested end to end against a live base with two online packs, and builds as a Companion package. Needs Companion 4.1 or later
 (module API 2.x, node22 runtime); developed against Companion 5.0.6.
 
 ## Install
@@ -13,7 +13,7 @@ gains, routing and scene recall, with live colour feedback. Source is in
 ### Option A: import the package (easiest)
 
 1. Download `saramonic-witalk9-<version>.tgz` from the
-   [latest release](https://github.com/video-boop/witalk9-base-api/releases/tag/companion-v0.4.1),
+   [latest release](https://github.com/video-boop/witalk9-base-api/releases/tag/companion-v0.5.0),
    or build it yourself:
    ```
    cd saramonic-witalk9

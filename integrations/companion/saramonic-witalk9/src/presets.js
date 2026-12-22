@@ -1,4 +1,4 @@
-import { PACK_COUNT } from './api.js'
+import { PACK_COUNT, roleName } from './api.js'
 
 const RED = 0xcc0000
 const DARK_GREEN = 0x004d1f
@@ -21,7 +21,12 @@ export function UpdatePresets(self) {
 	const style = (text, bgcolor = BLACK, color = WHITE) => ({ text, size: 'auto', color, bgcolor })
 
 	section('director', 'Director', 'Kill everyone, a role or a group, and restore; director-only talk')
-	section('health', 'Pack health', 'Flashes when a pack is lost, low on battery or has weak signal')
+	section(
+		'health',
+		'Pack health and base power',
+		'Flashes when a pack is lost, low on battery or has weak signal, or the base battery is low',
+	)
+	section('talk_mode', 'Talk mode', 'Press to cycle a pack: Talk & Listen > Listen & PTT > Listen Only')
 	section(
 		'meters',
 		'Pack meters',
@@ -32,7 +37,7 @@ export function UpdatePresets(self) {
 	section('calls', 'All-call and group calls', 'Hold to talk to everyone or to a group')
 	section('gain', 'Gain', 'Nudge gains up and down')
 	section('usb', 'Routing', 'Toggle which groups feed the USB output to the computer, or route everything on/off')
-	section('scenes', 'Scenes', 'Recall saved scenes (save them first with the Scene: save action or WiTalkScene.ps1)')
+	section('scenes', 'Scenes', 'Save the current gains and routing as a scene, then recall it with one press')
 
 	const keep = { keep_leaders: true, keep: [] }
 	const killFb = [{ feedbackId: 'kill_active', options: {}, style: { bgcolor: RED, color: WHITE } }]
@@ -59,12 +64,24 @@ export function UpdatePresets(self) {
 		steps: [{ down: [{ actionId: 'kill', options: { scope: 'all', ...keep, mode: 'restore' } }], up: [] }],
 		feedbacks: [],
 	})
-	for (const t of [0, 2]) {
-		const label = t === 0 ? 'DIRECTING' : 'PRODUCTION'
+	// Kill buttons for the roles and groups your paired headsets actually use.
+	const paired = (self.state?.headset || []).filter((h) => h.pair_state === 1)
+	const roles = [...new Set(paired.map((h) => h.role_group_type))].sort((a, b) => a - b)
+	const groups = [...new Set(paired.map((h) => h.chnnelB).filter((g) => g >= 2 && g <= 8))].sort((a, b) => a - b)
+	for (const t of roles.length ? roles : [0, 2]) {
+		const label = roleName(self.state, t).toUpperCase()
 		add('director', `kill_role_${t}`, {
 			name: `Kill role: ${label.toLowerCase()} (press again to restore)`,
 			style: style(`KILL\\n${label}`, 0x4d0000),
 			steps: [{ down: [{ actionId: 'kill', options: { scope: `role:${t}`, ...keep, mode: 'toggle' } }], up: [] }],
+			feedbacks: killFb,
+		})
+	}
+	for (const g of groups) {
+		add('director', `kill_group_${g}`, {
+			name: `Kill group ${g} (press again to restore)`,
+			style: style(`KILL\\nGROUP ${g}`, 0x4d0000),
+			steps: [{ down: [{ actionId: 'kill', options: { scope: `group:${g}`, ...keep, mode: 'toggle' } }], up: [] }],
 			feedbacks: killFb,
 		})
 	}
@@ -79,6 +96,17 @@ export function UpdatePresets(self) {
 		],
 	})
 
+	add('health', 'base_power', {
+		name: 'Base power and battery',
+		style: style(`BASE\\n$(${L}:base_power)\\n$(${L}:base_battery)`, DARK_GREEN),
+		steps: [{ down: [{ actionId: 'refresh', options: {} }], up: [] }],
+		feedbacks: [
+			{ feedbackId: 'base_on_battery', options: {}, style: { bgcolor: ORANGE, color: BLACK } },
+			{ feedbackId: 'base_battery_low', options: { flash: true }, style: { bgcolor: RED, color: WHITE } },
+			{ feedbackId: 'disconnected', options: {}, style: { bgcolor: GREY, color: WHITE } },
+		],
+	})
+
 	for (let n = 1; n <= PACK_COUNT; n++) {
 		const offline = {
 			feedbackId: 'pack_online',
@@ -88,7 +116,11 @@ export function UpdatePresets(self) {
 		}
 		add('meters', `meter_${n}`, {
 			name: `Pack meter: pack ${n}`,
-			style: { ...style(`$(${L}:pack_${n}_name)\\n$(${L}:pack_${n}_status)`), size: '14', alignment: 'center:top' },
+			style: {
+				...style(`$(${L}:pack_${n}_name)\\n$(${L}:pack_${n}_status)\\nLOCATE`),
+				size: '14',
+				alignment: 'center:top',
+			},
 			steps: [{ down: [{ actionId: 'locate_pack', options: { pack: n, mode: 'start' } }], up: [] }],
 			feedbacks: [
 				{ feedbackId: 'pack_mic_off', options: { pack: n }, style: { bgcolor: 0x5a4500, color: WHITE } },
@@ -96,6 +128,16 @@ export function UpdatePresets(self) {
 				offline,
 				{ feedbackId: 'pack_alert', options: { pack: n, flash: true }, style: { bgcolor: ORANGE, color: BLACK } },
 				{ feedbackId: 'pack_meter', options: { pack: n, mode: 'both', position: 'bottom', size: 'small' } },
+			],
+		})
+		add('talk_mode', `talk_mode_${n}`, {
+			name: `Talk mode: pack ${n} (press to cycle)`,
+			style: { ...style(`$(${L}:pack_${n}_name)\\n$(${L}:pack_${n}_mode)`), size: '14' },
+			steps: [{ down: [{ actionId: 'pack_talk_mode', options: { pack: n, mode: 'cycle' } }], up: [] }],
+			feedbacks: [
+				{ feedbackId: 'pack_talk_mode', options: { pack: n, mode: 3 }, style: { bgcolor: BLUE, color: WHITE } },
+				{ feedbackId: 'pack_talk_mode', options: { pack: n, mode: 1 }, style: { bgcolor: RED, color: WHITE } },
+				offline,
 			],
 		})
 		add('mic_kill', `mic_kill_${n}`, {
@@ -193,6 +235,12 @@ export function UpdatePresets(self) {
 	}
 
 	for (const name of ['show', 'rehearsal', 'break']) {
+		add('scenes', `scene_save_${name}`, {
+			name: `Save scene: ${name} (current gains and routing)`,
+			style: style(`SAVE\\n${name.toUpperCase()}`, 0x222266),
+			steps: [{ down: [{ actionId: 'scene_save', options: { name, roles: false } }], up: [] }],
+			feedbacks: [],
+		})
 		add('scenes', `scene_${name}`, {
 			name: `Recall scene: ${name}`,
 			style: style(`SCENE\\n${name.toUpperCase()}`),

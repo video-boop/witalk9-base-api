@@ -187,6 +187,36 @@ try {
 		'talk mode restored',
 	)
 
+	// ---- v0.5: cycle, rename, base power, presets ----
+	{
+		const m0c = (await base()).headset[P - 1].audio_mode
+		await press('pack_talk_mode', { pack: P, mode: 'cycle' })
+		const want = { 2: 3, 3: 1, 1: 2 }[m0c] ?? 2
+		s = await baseWhen((st) => st.headset[P - 1].audio_mode === want)
+		check(s.headset[P - 1].audio_mode === want, `talk mode cycle ${m0c} -> ${want}`)
+		await press('pack_talk_mode', { pack: P, mode: m0c })
+		await baseWhen((st) => st.headset[P - 1].audio_mode === m0c)
+
+		const name0 = before.headset[P - 1].name
+		await press('pack_rename', { pack: P, name: 'ZTEST' })
+		s = await baseWhen((st) => st.headset[P - 1].name === 'ZTEST')
+		check(s.headset[P - 1].name === 'ZTEST', 'rename pack')
+		await inst.poll()
+		check(host_.values[`pack_${P}_name`] === 'ZTEST', 'renamed pack name shows in variable')
+		await sleep(2000) // let the base settle: back-to-back writes to one field can land out of order
+		await press('pack_rename', { pack: P, name: name0 })
+		s = await baseWhen((st) => st.headset[P - 1].name === name0)
+		check(s.headset[P - 1].name === name0, `rename restored to "${name0}"`)
+
+		check(['EXTERNAL', 'BATTERY'].includes(host_.values.base_power), `base_power = ${host_.values.base_power}`)
+		check(
+			!!host_.presets.base_power && !!host_.presets[`talk_mode_${P}`] && !!host_.presets.scene_save_show,
+			'new presets exist',
+		)
+		const roleT0 = before.headset[P - 1].role_group_type
+		check(!!host_.presets[`kill_role_${roleT0}`], `kill preset for role ${roleT0} in use`)
+	}
+
 	// ---- gain ----
 	const g0 = before.line_param.output_gain_value
 	await press('gain_adjust', { io: '4w_out', step: 5 })
@@ -285,6 +315,17 @@ try {
 		const on = await fb('pack_alert', { pack: n, flash: true })
 		check(off === false && on === true, `pack ${n} button flashes (off/on with the blink)`)
 	}
+	if (lowPacks.length) {
+		const n = lowPacks[0]
+		inst.acknowledgeAlerts()
+		check(!inst.packAlerts(n).includes('LOW BATT'), `acknowledge snoozes LOW BATT on pack ${n}`)
+		const st2 = structuredClone(await base())
+		st2.headset[n - 1].electric_quantity = Math.max(0, st2.headset[n - 1].electric_quantity - 1)
+		inst.applyState(st2)
+		check(inst.packAlerts(n).includes('LOW BATT'), 'snoozed LOW BATT returns when the level changes')
+		inst.battSnooze.clear()
+		await inst.poll()
+	}
 	check(lowPacks.length === 0 || host_.values.alert_text.startsWith('P'), `alert_text = "${host_.values.alert_text}"`)
 	// simulate pack P dropping offline, then coming back
 	const dropped = structuredClone(await base())
@@ -329,6 +370,8 @@ try {
 		!host_.logs.some((l) => l.startsWith('error')),
 		`no errors logged ${host_.logs.filter((l) => l.startsWith('error')).join(' | ')}`,
 	)
+} catch (e) {
+	check(false, `test crashed: ${e.stack}`)
 } finally {
 	await inst.destroy()
 	// ---- final safety net: put everything back exactly as found ----

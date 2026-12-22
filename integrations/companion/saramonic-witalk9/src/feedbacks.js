@@ -1,6 +1,8 @@
 import {
 	AUDIO_MODE_LABELS,
 	IO,
+	baseBatteryLevel,
+	baseOnBattery,
 	deepEqual,
 	getPack,
 	isMicOff,
@@ -223,6 +225,27 @@ export function UpdateFeedbacks(self) {
 			defaultStyle: { bgcolor: RED, color: WHITE },
 			options: [],
 			callback: () => self.killSnapshot !== null,
+		},
+
+		base_on_battery: {
+			type: 'boolean',
+			name: 'Base: running on battery',
+			defaultStyle: { bgcolor: ORANGE, color: BLACK },
+			options: [],
+			callback: () => baseOnBattery(s()),
+		},
+
+		base_battery_low: {
+			type: 'boolean',
+			name: 'Base: battery low (flashes)',
+			description: 'On when the base is on battery at or below the level set in the connection settings.',
+			defaultStyle: { bgcolor: RED, color: WHITE },
+			options: [{ type: 'checkbox', id: 'flash', label: 'Flash', default: true }],
+			callback: ({ options }) => {
+				const low = Number(self.config.base_battery_low ?? 1)
+				const lvl = baseBatteryLevel(s())
+				return low > 0 && lvl !== null && lvl <= low && (!options.flash || self.blinkOn)
+			},
 		},
 
 		disconnected: {

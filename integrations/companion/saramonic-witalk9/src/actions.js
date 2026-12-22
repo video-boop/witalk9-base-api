@@ -3,6 +3,9 @@ import {
 	AUDIO_MODE_LABELS,
 	IO,
 	routeAllBody,
+	renameBody,
+	nextTalkMode,
+	getPack,
 	talkModeBody,
 	clampGain,
 	gainBody,
@@ -81,12 +84,30 @@ export function UpdateActions(self) {
 					id: 'mode',
 					label: 'Talk mode',
 					default: AUDIO_MODE.TALK_LISTEN,
-					choices: AUDIO_MODE_LABELS.map((label, id) => ({ id, label })),
+					choices: [
+						...AUDIO_MODE_LABELS.map((label, id) => ({ id, label })),
+						{ id: 'cycle', label: 'Cycle: Talk & Listen > Listen & PTT > Listen Only' },
+					],
 				},
 			],
 			callback: async ({ options }) => {
 				const state = await self.freshState()
-				await self.send(talkModeBody(state, Number(options.pack), Number(options.mode), self.talkModes))
+				const pack = Number(options.pack)
+				const mode = options.mode === 'cycle' ? nextTalkMode(getPack(state, pack)?.audio_mode) : Number(options.mode)
+				await self.send(talkModeBody(state, pack, mode, self.talkModes))
+			},
+		},
+
+		pack_rename: {
+			name: 'Pack: rename',
+			description: 'Sets the name shown on the base and on every button. Leave blank to clear it.',
+			options: [packOption, { type: 'textinput', id: 'name', label: 'New name', default: '', useVariables: true }],
+			callback: async ({ options }, context) => {
+				const name = context?.parseVariablesInString
+					? await context.parseVariablesInString(String(options.name ?? ''))
+					: String(options.name ?? '')
+				const state = await self.freshState()
+				await self.send(renameBody(state, Number(options.pack), name))
 			},
 		},
 
@@ -306,7 +327,8 @@ export function UpdateActions(self) {
 
 		alerts_ack: {
 			name: 'Pack health: acknowledge alerts',
-			description: 'Clears "lost pack" alerts. Low battery and weak signal clear themselves when fixed.',
+			description:
+				'Clears "lost pack" alerts and snoozes low-battery alerts until that pack\'s battery level changes. Weak signal clears itself when fixed.',
 			options: [],
 			callback: async () => self.acknowledgeAlerts(),
 		},

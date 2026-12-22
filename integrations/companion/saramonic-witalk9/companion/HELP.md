@@ -26,10 +26,11 @@ on a trusted network.
 | Gain: set / nudge | 4-wire in/out, 3.5mm mic/out (0-100). USB has no gain on the base |
 | Routing: group to input/output | Turn a group on/off for 4-wire, 3.5mm or USB in/out |
 | Routing: all groups on / off | Every group on or off for one input/output, or all six at once |
-| Pack: set talk mode | Talk & Listen, Listen Only, Talk, or Listen & PTT. Listen Only silences the mic |
+| Pack: set talk mode | Talk & Listen, Listen Only, Talk, Listen & PTT, or Cycle (Talk & Listen > Listen & PTT > Listen Only). Listen Only silences the mic |
+| Pack: rename | Set the name shown on the base and every button |
 | Director: kill mics / restore | Mute every pack, one role (e.g. Production) or one group, keeping leader packs and any packs you pick live. Restore unmutes exactly the packs that were live before |
 | Director: kill everyone and talk to all | Hold button: press kills every mic except the director and opens an all-call; release closes the call and restores the mics |
-| Pack health: acknowledge alerts | Clears "lost pack" alerts |
+| Pack health: acknowledge alerts | Clears "lost pack" alerts and snoozes low-battery alerts until that pack's battery level changes |
 | Pack: locate | Make a pack signal for 60 s so you can find it |
 | Scene: save / recall | Save or apply a named layout of gains and routing |
 | Refresh state | Read the base now instead of waiting for the next poll |
@@ -53,6 +54,14 @@ The **Pack meter** feedback draws a battery (4 segments) and signal (5 bars) on 
 The **Pack meters** preset section has one button per pack: name and status on top, meters
 at the bottom. It turns dark red when muted, grey when offline and flashes orange on a
 health alert. Press it to make the pack signal so you can find it.
+
+## Base power
+
+The base can run on its internal battery. Variables `base_power` (EXTERNAL / BATTERY),
+`base_on_battery` and `base_battery` (a level, seen from about 1 when low to 5 when full;
+blank on external power). Feedbacks **Base: running on battery** and **Base: battery low**
+(flashes). A low base battery also shows in the HEALTH button as `BASE LOW BATT`. Set the
+threshold in the connection settings (0 turns it off).
 
 ## Pack health
 
@@ -85,9 +94,9 @@ FULL), `pack_N_meter` (short text such as `B3 S4`), `pack_N_mode` (talk mode).
 
 ## Presets
 
-Ready-made buttons: pack meters on every pack, Director (kill all, director talk, restore, kill Directing, kill
+Ready-made buttons: pack meters on every pack (press to locate), BASE power status, talk mode per pack (press to cycle), Director (kill all, and kill per role and per group your headsets use) (kill all, director talk, restore, kill Directing, kill
 Production), pack HEALTH, mic kill and hold-to-talk on every pack, all-call and group
-calls, gain up/down, USB routing per group, route all on/off (all inputs and outputs, USB out, USB in), and scene recall for `show`, `rehearsal` and
+calls, gain up/down, USB routing per group, route all on/off (all inputs and outputs, USB out, USB in), and save/recall for scenes `show`, `rehearsal` and
 `break`.
 
 ## Scenes

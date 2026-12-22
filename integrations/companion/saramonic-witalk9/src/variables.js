@@ -1,4 +1,15 @@
-import { AUDIO_MODE_LABELS, IO, PACK_COUNT, getGain, getPack, isMicOff, isPackMuted, talkingToPack } from './api.js'
+import {
+	AUDIO_MODE_LABELS,
+	IO,
+	baseBatteryLevel,
+	baseOnBattery,
+	PACK_COUNT,
+	getGain,
+	getPack,
+	isMicOff,
+	isPackMuted,
+	talkingToPack,
+} from './api.js'
 import { chargeLabel } from './meters.js'
 
 export function UpdateVariableDefinitions(self) {
@@ -14,6 +25,9 @@ export function UpdateVariableDefinitions(self) {
 		alert_text: { name: 'Pack health summary, e.g. "ALL OK" or "P2 LOW BATT +1"' },
 		alert_count: { name: 'Number of pack health alerts' },
 		kill_active: { name: 'Director kill is on (true/false)' },
+		base_power: { name: 'Base power: EXTERNAL or BATTERY' },
+		base_on_battery: { name: 'Base is running on battery (true/false)' },
+		base_battery: { name: 'Base battery level when on battery (about 1-5; blank on external power)' },
 	}
 	for (const [id, io] of Object.entries(IO)) {
 		if (io.gain) defs[`gain_${id}`] = { name: `Gain: ${io.label}` }
@@ -44,13 +58,16 @@ export function UpdateVariableValues(self) {
 		alert_text: !s
 			? 'NO BASE'
 			: alerts.length
-				? `P${alerts[0].pack} ${alerts[0].text}${alerts.length > 1 ? ` +${alerts.length - 1}` : ''}`
+				? `${alerts[0].pack ? `P${alerts[0].pack} ` : ''}${alerts[0].text}${alerts.length > 1 ? ` +${alerts.length - 1}` : ''}`
 				: 'ALL OK',
 		kill_active: self.killSnapshot !== null,
 	}
 	if (s) {
 		v.base_name = s.device_name
 		v.firmware = (s.device_firmware_current_version || []).join('.')
+		v.base_on_battery = baseOnBattery(s)
+		v.base_power = s.device ? (baseOnBattery(s) ? 'BATTERY' : 'EXTERNAL') : ''
+		v.base_battery = baseBatteryLevel(s) ?? ''
 		const talk = talkingToPack(s)
 		v.talk_pack = talk
 		v.talk_pack_name = talk ? packName(s, talk) : ''

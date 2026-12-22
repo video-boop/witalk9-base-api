@@ -33,10 +33,21 @@ export class WiTalkClient {
 		this.timeoutMs = timeoutMs
 	}
 
-	async getState() {
-		const res = await fetch(this.url, { signal: AbortSignal.timeout(this.timeoutMs) })
-		if (!res.ok) throw new Error(`GET failed: HTTP ${res.status}`)
-		return res.json()
+	// While it is busy applying a change, the base sometimes answers with a short text message
+	// instead of JSON. Retry a few times before giving up.
+	async getState(tries = 4) {
+		let lastText = ''
+		for (let i = 0; i < tries; i++) {
+			const res = await fetch(this.url, { signal: AbortSignal.timeout(this.timeoutMs) })
+			if (!res.ok) throw new Error(`GET failed: HTTP ${res.status}`)
+			lastText = await res.text()
+			try {
+				return JSON.parse(lastText.replace(/^\uFEFF/, ''))
+			} catch {
+				await new Promise((r) => setTimeout(r, 250))
+			}
+		}
+		throw new Error(`Base sent a non-JSON reply: ${lastText.slice(0, 80)}`)
 	}
 
 	async post(body) {
@@ -86,8 +97,10 @@ export function talkModeFor(state, pack, remembered) {
 	return AUDIO_MODE.TALK_LISTEN
 }
 
-// Mute or unmute one pack. The base takes the whole 16-slot roster array, with null in
-// every slot that should stay as it is (confirmed on firmware 1.26.0).
+// Mute or unmute one pack. The base takes the 16-slot roster array with null in every slot
+// that should stay as it is. Only the changed fields are sent: a slot with just
+// { audio_mode } keeps its name and groups, so a slightly stale read can't write old values
+// back. If a base ignores a partial slot, fullHeadsetBody() resends the whole record.
 // `memory` (optional, { packNumber: audio_mode }) remembers each pack's talk mode across a
 // mute so unmute can restore it; it is updated in place.
 export function muteBody(state, pack, muted, memory) {
@@ -101,7 +114,7 @@ export function muteManyBody(state, changes, memory = {}) {
 		const n = Number(p)
 		const target = getPack(state, n)
 		if (!target) throw new Error(`No headset slot ${p}`)
-		const slot = Object.fromEntries(HEADSET_WRITE_FIELDS.map((f) => [f, target[f]]))
+		const slot = {}
 		if (muted) {
 			if (target.audio_mode !== AUDIO_MODE.LISTEN_ONLY) memory[n] = target.audio_mode
 			slot.audio_mode = AUDIO_MODE.LISTEN_ONLY
@@ -124,14 +137,52 @@ export function talkModeBody(state, pack, mode, memory = {}) {
 	if (!AUDIO_MODE_LABELS[m]) throw new Error(`Unknown talk mode ${mode}`)
 	const target = getPack(state, n)
 	if (!target) throw new Error(`No headset slot ${pack}`)
-	const slot = Object.fromEntries(HEADSET_WRITE_FIELDS.map((f) => [f, target[f]]))
-	slot.audio_mode = m
+	const slot = { audio_mode: m }
 	if (m === AUDIO_MODE.LISTEN_ONLY) {
 		if (target.audio_mode !== AUDIO_MODE.LISTEN_ONLY) memory[n] = target.audio_mode
 	} else delete memory[n]
 	const headset = state.headset.map(() => null)
 	headset[n - 1] = slot
 	return { headset }
+}
+
+// The same change as a full headset record (every write field), for bases that need it.
+export function fullHeadsetBody(state, body) {
+	return {
+		headset: body.headset.map((slot, i) => {
+			if (!slot) return null
+			const h = state.headset[i]
+			return { ...Object.fromEntries(HEADSET_WRITE_FIELDS.map((f) => [f, h[f]])), ...slot }
+		}),
+	}
+}
+
+// Rename one pack (the name shown on the base and on every button).
+export function renameBody(state, pack, name) {
+	const n = Number(pack)
+	const target = getPack(state, n)
+	if (!target) throw new Error(`No headset slot ${pack}`)
+	const slot = { name: String(name ?? '').trim() }
+	const headset = state.headset.map(() => null)
+	headset[n - 1] = slot
+	return { headset }
+}
+
+// Next talk mode for the "cycle" button: Talk & Listen -> Listen & PTT -> Listen Only -> ...
+export function nextTalkMode(current) {
+	const order = [AUDIO_MODE.TALK_LISTEN, AUDIO_MODE.LISTEN_PTT, AUDIO_MODE.LISTEN_ONLY]
+	const i = order.indexOf(current)
+	return i < 0 ? AUDIO_MODE.TALK_LISTEN : order[(i + 1) % order.length]
+}
+
+// Base power: power_type 1 = external power, 0 = battery. battery_capacity is a level
+// (seen from 1 when low to 5 when full); on external power it reads 255.
+export function baseOnBattery(state) {
+	return state?.device?.power_type === 0
+}
+
+export function baseBatteryLevel(state) {
+	return baseOnBattery(state) ? state.device.battery_capacity : null
 }
 
 // Every group on or off for some inputs/outputs (default: all six), in one request.

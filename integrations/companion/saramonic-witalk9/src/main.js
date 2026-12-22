@@ -7,6 +7,7 @@ import {
 	PACK_COUNT,
 	getPack,
 	muteManyBody,
+	baseBatteryLevel,
 	isPackMuted,
 	packInScope,
 	scopeLabel,
@@ -38,6 +39,7 @@ export default class WiTalkInstance extends InstanceBase {
 		this.seenOnline = new Set() // packs seen online since start / last acknowledge
 		this.lostPacks = new Set() // packs that dropped offline after being seen online
 		this.lowBattPacks = new Set()
+		this.battSnooze = new Map() // pack -> battery level when its low-battery alert was acknowledged
 		// director kill: mute state of each pack before kill-all, so it can be put back
 		this.killSnapshot = null
 		// talk mode of each pack before it was muted (mute = Listen Only), so unmute can restore it
@@ -89,6 +91,15 @@ export default class WiTalkInstance extends InstanceBase {
 				default: 1,
 				min: 0,
 				max: 4,
+				width: 6,
+			},
+			{
+				type: 'number',
+				id: 'base_battery_low',
+				label: 'Base on battery: alert at or below (base battery level, about 1-5; 0 = off)',
+				default: 1,
+				min: 0,
+				max: 5,
 				width: 6,
 			},
 			{
@@ -188,6 +199,8 @@ export default class WiTalkInstance extends InstanceBase {
 				if (isLow && !this.lowBattPacks.has(n)) this.log('warn', `${label} battery low (${h.electric_quantity}/4)`)
 				if (isLow) this.lowBattPacks.add(n)
 				else this.lowBattPacks.delete(n)
+				// A snoozed low-battery alert comes back when the level changes.
+				if (this.battSnooze.has(n) && this.battSnooze.get(n) !== h.electric_quantity) this.battSnooze.delete(n)
 			} else {
 				this.lowBattPacks.delete(n)
 				if (this.seenOnline.has(n) && h.pair_state === 1 && !this.lostPacks.has(n)) {
@@ -204,7 +217,7 @@ export default class WiTalkInstance extends InstanceBase {
 		const out = []
 		if (this.lostPacks.has(n)) out.push('LOST')
 		if (h?.connect_state === 1) {
-			if (this.lowBattPacks.has(n)) out.push('LOW BATT')
+			if (this.lowBattPacks.has(n) && this.battSnooze.get(n) !== h.electric_quantity) out.push('LOW BATT')
 			const weak = Number(this.config.weak_signal ?? 1)
 			if (weak > 0 && h.signal_rssi <= weak) out.push('WEAK SIG')
 		}
@@ -214,12 +227,17 @@ export default class WiTalkInstance extends InstanceBase {
 	allAlerts() {
 		if (!this.state) return []
 		const out = []
+		const baseLow = Number(this.config.base_battery_low ?? 1)
+		const lvl = baseBatteryLevel(this.state)
+		if (baseLow > 0 && lvl !== null && lvl <= baseLow) out.push({ pack: 0, text: 'BASE LOW BATT' })
 		for (let n = 1; n <= PACK_COUNT; n++) for (const text of this.packAlerts(n)) out.push({ pack: n, text })
 		return out
 	}
 
 	// Clear "lost" alerts. Packs that are offline now won't alert again until they've been back online.
 	acknowledgeAlerts() {
+		// Snooze low-battery alerts until each pack's level changes.
+		for (const n of this.lowBattPacks) this.battSnooze.set(n, getPack(this.state, n)?.electric_quantity)
 		this.lostPacks.clear()
 		this.seenOnline = new Set(
 			(this.state?.headset || []).map((h, i) => (h.connect_state === 1 ? i + 1 : 0)).filter(Boolean),
@@ -300,7 +318,24 @@ export default class WiTalkInstance extends InstanceBase {
 	async send(body) {
 		if (!this.client) throw new Error('No base configured')
 		await this.client.post(body)
+		if (body.headset) await this.confirmHeadsetWrite(body)
 		await this.poll()
+	}
+
+	// The base applies headset changes asynchronously and its reads can lag a little, so wait
+	// (up to 5 s) until the change shows before reading state for the next step. Resending is
+	// avoided: the base queues writes, so a resend can land after a newer change and undo it.
+	async confirmHeadsetWrite(body, timeoutMs = 5000) {
+		const fields = ['audio_mode', 'name']
+		const matches = (st) =>
+			body.headset.every(
+				(slot, i) => !slot || fields.every((f) => slot[f] === undefined || st.headset?.[i]?.[f] === slot[f]),
+			)
+		for (let waited = 0; waited < timeoutMs; waited += 500) {
+			if (matches(await this.client.getState())) return
+			await new Promise((r) => setTimeout(r, 500))
+		}
+		this.log('warn', 'The base has not shown a headset change after 5 seconds')
 	}
 
 	// ---------- helpers for actions/feedbacks ----------
