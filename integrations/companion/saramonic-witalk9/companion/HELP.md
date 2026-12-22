@@ -94,8 +94,8 @@ FULL), `pack_N_meter` (short text such as `B3 S4`), `pack_N_mode` (talk mode).
 
 ## Presets
 
-Ready-made buttons: pack meters on every pack (press to locate), BASE power status, talk mode per pack (press to cycle), Director (kill all, and kill per role and per group your headsets use) (kill all, director talk, restore, kill Directing, kill
-Production), pack HEALTH, mic kill and hold-to-talk on every pack, all-call and group
+Ready-made buttons: pack meters on every pack (press to locate), BASE power status, talk mode per pack (press to cycle), Director (kill all, director talk, restore, and kill per role and per group your
+headsets use), pack HEALTH, mic kill and hold-to-talk on every pack, all-call and group
 calls, gain up/down, USB routing per group, route all on/off (all inputs and outputs, USB out, USB in), and save/recall for scenes `show`, `rehearsal` and
 `break`.
 
