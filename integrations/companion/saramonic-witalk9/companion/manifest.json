@@ -4,7 +4,7 @@
 	"id": "saramonic-witalk9",
 	"name": "saramonic-witalk9",
 	"shortname": "witalk9",
-	"description": "Unofficial control of the Saramonic WiTalk9 intercom base station: mic kill, talk to one pack, all-call, gains, routing and scene recall",
+	"description": "Unofficial control of the Saramonic WiTalk9 intercom base station: mic kill, talk modes, talk to one pack, all-call, gains, routing, scene recall, and live battery and signal meters",
 	"version": "0.4.0",
 	"license": "MIT",
 	"repository": "git+https://github.com/video-boop/witalk9-base-api.git",
