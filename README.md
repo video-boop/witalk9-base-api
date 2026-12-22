@@ -26,7 +26,7 @@ programmatically (gains, USB-audio routing, headset/group config, Bluetooth, and
 - 🎚️ **Scene recall (show presets):** [`tools/scenes`](tools/scenes)
 - 📈 **Headset logger (range, roaming, battery tests):** [`tools/logger`](tools/logger)
 - 🗺️ **Roadmap & good first contributions:** [`ROADMAP.md`](ROADMAP.md)
-- 🎛️ **Bitfocus Companion module (Stream Deck):** [`integrations/companion`](integrations/companion) · [download v0.3.0](https://github.com/video-boop/witalk9-base-api/releases/tag/companion-v0.3.0)
+- 🎛️ **Bitfocus Companion module (Stream Deck):** [`integrations/companion`](integrations/companion) · [download v0.4.0](https://github.com/video-boop/witalk9-base-api/releases/tag/companion-v0.4.0)
 - 🔌 **More integrations (OSC, Home Assistant specs):** [`integrations/`](integrations)
 - 🧪 **Experiments (firmware / root):** [`EXPERIMENTS.md`](EXPERIMENTS.md)
 - 🔒 **Security / hardening:** [`SECURITY.md`](SECURITY.md)

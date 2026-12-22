@@ -78,6 +78,15 @@ const stripOne = ({ signal_rssi, electric_quantity, charge_state, ...h }) => h
 const press = async (id, options) => host_.actions[id].callback({ options }, {})
 const fb = async (id, options) => host_.feedbacks[id].callback({ options }, {})
 const base = () => client.getState()
+// The base applies some writes a moment later (e.g. right after routing changes): wait up to `ms`.
+const baseWhen = async (ok, ms = 4000) => {
+	const end = Date.now() + ms
+	for (;;) {
+		const st = await base()
+		if (ok(st) || Date.now() > end) return st
+		await sleep(250)
+	}
+}
 
 try {
 	// ---- definitions ----
@@ -105,11 +114,11 @@ try {
 	const m0 = mutedOf(before, P - 1)
 	await press('pack_mute', { pack: P, mode: 'toggle' })
 	let s = await base()
-	check(mutedOf(s, P - 1) === 1 - m0, `mic kill toggles pack ${P} (${m0} -> ${mutedOf(s, P - 1)}, talk mode ${s.headset[P - 1].audio_mode})`)
 	check(
-		(await fb('pack_muted', { pack: P })) === (mutedOf(s, P - 1) === 1),
-		'pack_muted feedback matches base',
+		mutedOf(s, P - 1) === 1 - m0,
+		`mic kill toggles pack ${P} (${m0} -> ${mutedOf(s, P - 1)}, talk mode ${s.headset[P - 1].audio_mode})`,
 	)
+	check((await fb('pack_muted', { pack: P })) === (mutedOf(s, P - 1) === 1), 'pack_muted feedback matches base')
 	check(
 		host_.values[`pack_${P}_status`] ===
 			(s.headset[P - 1].connect_state !== 1 ? 'OFFLINE' : mutedOf(s, P - 1) ? 'MUTED' : 'LIVE'),
@@ -121,7 +130,10 @@ try {
 	)
 	await press('pack_mute', { pack: P, mode: m0 === 1 ? 'mute' : 'unmute' })
 	s = await base()
-	check(mutedOf(s, P - 1) === m0 && s.headset[P - 1].audio_mode === before.headset[P - 1].audio_mode, `pack ${P} mute and talk mode restored`)
+	check(
+		mutedOf(s, P - 1) === m0 && s.headset[P - 1].audio_mode === before.headset[P - 1].audio_mode,
+		`pack ${P} mute and talk mode restored`,
+	)
 
 	// ---- routing ----
 	const r0 = before.uac_param.uac_out_group_flags[7]
@@ -131,6 +143,49 @@ try {
 	check((await fb('routed', { io: 'usb_out', group: 8 })) === !r0, 'routed feedback matches base')
 	await press('route', { io: 'usb_out', group: 8, mode: r0 ? 'on' : 'off' })
 	check((await base()).uac_param.uac_out_group_flags[7] === r0, 'USB out group 8 restored')
+
+	// ---- route all ----
+	await press('route_all', { io: 'usb_out', mode: 'off' })
+	s = await base()
+	check(
+		s.uac_param.uac_out_group_flags.every((f) => f === false),
+		'route_all: USB out all groups off',
+	)
+	check(deepEqual(s.uac_param.uac_in_group_flags, before.uac_param.uac_in_group_flags), 'route_all: USB in untouched')
+	await press('route_all', { io: 'all', mode: 'on' })
+	s = await base()
+	check(
+		['line_param', 'call_voice', 'uac_param'].every((d) =>
+			Object.values(s[d])
+				.filter(Array.isArray)
+				.every((a) => a.every((f) => f === true)),
+		),
+		'route_all: every input/output all groups on',
+	)
+	for (const d of ['line_param', 'call_voice', 'uac_param']) await client.post({ [d]: before[d] })
+
+	// ---- talk mode ----
+	const mode0 = before.headset[P - 1].audio_mode
+	const testMode = mode0 === 3 ? 0 : 3
+	await press('pack_talk_mode', { pack: P, mode: testMode })
+	s = await baseWhen((st) => st.headset[P - 1].audio_mode === testMode)
+	await inst.poll()
+	check(s.headset[P - 1].audio_mode === testMode, `talk mode set to ${testMode} on pack ${P}`)
+	check((await fb('pack_talk_mode', { pack: P, mode: testMode })) === true, 'pack_talk_mode feedback matches')
+	check(
+		host_.values[`pack_${P}_mode`] === ['Talk', 'Listen Only', 'Talk & Listen', 'Listen & PTT'][testMode],
+		`pack_${P}_mode = ${host_.values[`pack_${P}_mode`]}`,
+	)
+	check(
+		s.headset.every((h, i) => i === P - 1 || deepEqual(strip(h), strip(before.headset[i]))),
+		'talk mode: no other pack changed',
+	)
+	await press('pack_talk_mode', { pack: P, mode: mode0 })
+	s = await baseWhen((st) => st.headset[P - 1].audio_mode === mode0)
+	check(
+		s.headset[P - 1].audio_mode === mode0 && s.headset[P - 1].mute_state === before.headset[P - 1].mute_state,
+		'talk mode restored',
+	)
 
 	// ---- gain ----
 	const g0 = before.line_param.output_gain_value
@@ -205,10 +260,7 @@ try {
 	// director talk: press and release
 	await press('director_talk', { keep_leaders: true, keep: [], mode: 'start' })
 	s = await base()
-	check(
-		s.call_ctrl.broadcast_group === 1 && mutedOf(s, P - 1) === 1,
-		'director talk: all-call open and mics killed',
-	)
+	check(s.call_ctrl.broadcast_group === 1 && mutedOf(s, P - 1) === 1, 'director talk: all-call open and mics killed')
 	await press('director_talk', { mode: 'stop' })
 	s = await base()
 	check(

@@ -114,6 +114,38 @@ export function muteManyBody(state, changes, memory = {}) {
 	return { headset }
 }
 
+export const AUDIO_MODE_LABELS = ['Talk', 'Listen Only', 'Talk & Listen', 'Listen & PTT']
+
+// Set one pack's talk mode. Listen Only also sets the mute flag, so it reads as muted
+// everywhere; any other mode clears it and forgets the remembered pre-mute mode.
+export function talkModeBody(state, pack, mode, memory = {}) {
+	const n = Number(pack)
+	const m = Number(mode)
+	if (!AUDIO_MODE_LABELS[m]) throw new Error(`Unknown talk mode ${mode}`)
+	const target = getPack(state, n)
+	if (!target) throw new Error(`No headset slot ${pack}`)
+	const slot = Object.fromEntries(HEADSET_WRITE_FIELDS.map((f) => [f, target[f]]))
+	slot.audio_mode = m
+	slot.mute_state = m === AUDIO_MODE.LISTEN_ONLY ? 1 : 0
+	if (m === AUDIO_MODE.LISTEN_ONLY) {
+		if (target.audio_mode !== AUDIO_MODE.LISTEN_ONLY) memory[n] = target.audio_mode
+	} else delete memory[n]
+	const headset = state.headset.map(() => null)
+	headset[n - 1] = slot
+	return { headset }
+}
+
+// Every group on or off for some inputs/outputs (default: all six), in one request.
+export function routeAllBody(ioKeys = Object.keys(IO), on = true) {
+	const body = {}
+	for (const k of ioKeys) {
+		const io = IO[k]
+		if (!io) throw new Error(`Unknown input/output '${k}'`)
+		body[io.domain] = { ...(body[io.domain] || {}), [io.flags]: Array(8).fill(!!on) }
+	}
+	return body
+}
+
 // Locate (make a pack signal). Some firmware ignores flag: 1 and needs a real boolean.
 export function locateBody(pack, on, seconds = 60) {
 	return { headset_find: { id: Number(pack), flag: !!on, timeout: on ? seconds : 0 } }

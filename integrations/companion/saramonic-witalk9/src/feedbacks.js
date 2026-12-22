@@ -1,4 +1,4 @@
-import { IO, deepEqual, getPack, isPackMuted, isPackOnline, isRouted, talkingToPack } from './api.js'
+import { AUDIO_MODE_LABELS, IO, deepEqual, getPack, isPackMuted, isPackOnline, isRouted, talkingToPack } from './api.js'
 import { drawPackMeter } from './meters.js'
 
 const RED = 0xcc0000
@@ -96,6 +96,23 @@ export function UpdateFeedbacks(self) {
 					size: options.size,
 				})
 			},
+		},
+
+		pack_talk_mode: {
+			type: 'boolean',
+			name: 'Pack: talk mode is',
+			defaultStyle: { bgcolor: BLUE, color: WHITE },
+			options: [
+				packOption,
+				{
+					type: 'dropdown',
+					id: 'mode',
+					label: 'Talk mode',
+					default: 1,
+					choices: AUDIO_MODE_LABELS.map((label, id) => ({ id, label })),
+				},
+			],
+			callback: ({ options }) => getPack(s(), Number(options.pack))?.audio_mode === Number(options.mode),
 		},
 
 		talking_to_pack: {

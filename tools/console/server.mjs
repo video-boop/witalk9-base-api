@@ -18,6 +18,7 @@ import {
   muteBody,
   locateBody,
   routeBody,
+  routeAllBody,
 } from "../../integrations/companion/saramonic-witalk9/src/api.js";
 import { SimBase } from "./sim.mjs";
 
@@ -63,12 +64,7 @@ const actions = {
     const keys = io === "all" ? Object.keys(IO) : [io];
     if (!keys.every((k) => IO[k]))
       throw httpError(400, `Unknown input/output '${io}'`);
-    const body = {};
-    for (const k of keys) {
-      const { domain, flags } = IO[k];
-      body[domain] = { ...(body[domain] || {}), [flags]: Array(8).fill(!!on) };
-    }
-    await base.post(body);
+    await base.post(routeAllBody(keys, !!on));
   },
   // { pack, muted }
   async mute({ pack, muted }) {

@@ -25,6 +25,8 @@ on a trusted network.
 | Talk: stop all talk / calls | Ends any private talk or call |
 | Gain: set / nudge | 4-wire in/out, 3.5mm mic/out (0-100). USB has no gain on the base |
 | Routing: group to input/output | Turn a group on/off for 4-wire, 3.5mm or USB in/out |
+| Routing: all groups on / off | Every group on or off for one input/output, or all six at once |
+| Pack: set talk mode | Talk & Listen, Listen Only, Talk, or Listen & PTT. Listen Only silences the mic |
 | Director: kill mics / restore | Mute every pack, one role (e.g. Production) or one group, keeping leader packs and any packs you pick live. Restore unmutes exactly the packs that were live before |
 | Director: kill everyone and talk to all | Hold button: press kills every mic except the director and opens an all-call; release closes the call and restores the mics |
 | Pack health: acknowledge alerts | Clears "lost pack" alerts |
@@ -34,7 +36,7 @@ on a trusted network.
 
 ## Feedbacks
 
-Pack mic muted, pack online, pack low battery, private talk active, call active, group
+Pack mic muted, pack talk mode, pack online, pack low battery, private talk active, call active, group
 routed, scene active, kill active, base not reachable, **pack meter** (battery and signal bars, see below), and two flashing ones: **pack needs
 attention** and **any pack needs attention**.
 
@@ -62,7 +64,7 @@ A pack needs attention when it is:
   (default 1 of 4).
 - **WEAK SIG**: signal level at or below the threshold (default 1 of 5; 0 turns it off).
 
-Mic-kill preset buttons flash orange and show the problem on their third line. The
+Mic-kill preset buttons show battery and signal bars, flash orange and show the problem on their third line. The
 **HEALTH** preset shows `ALL OK` or the first problem (for example `P2 LOW BATT +1`) and
 flashes while anything is wrong; press it to acknowledge lost packs. Each change is also
 written to the connection log.
@@ -79,13 +81,13 @@ that any kill muted. A pack you unmute by hand while a kill is on stays unmuted.
 `gain_4w_out`, `gain_35_mic`, `gain_35_out`, and for each pack 1-16: `pack_N_name`,
 `pack_N_status` (LIVE / MUTED / OFFLINE / UNPAIRED), `pack_N_alert`, `pack_N_online`,
 `pack_N_muted`, `pack_N_battery` (0-4), `pack_N_rssi` (0-5), `pack_N_charge` (CHARGING /
-FULL), `pack_N_meter` (short text such as `B3 S4`).
+FULL), `pack_N_meter` (short text such as `B3 S4`), `pack_N_mode` (talk mode).
 
 ## Presets
 
 Ready-made buttons: pack meters on every pack, Director (kill all, director talk, restore, kill Directing, kill
 Production), pack HEALTH, mic kill and hold-to-talk on every pack, all-call and group
-calls, gain up/down, USB routing per group, and scene recall for `show`, `rehearsal` and
+calls, gain up/down, USB routing per group, route all on/off (all inputs and outputs, USB out, USB in), and scene recall for `show`, `rehearsal` and
 `break`.
 
 ## Scenes

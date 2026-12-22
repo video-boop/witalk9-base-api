@@ -1,5 +1,9 @@
 import {
+	AUDIO_MODE,
+	AUDIO_MODE_LABELS,
 	IO,
+	routeAllBody,
+	talkModeBody,
 	clampGain,
 	gainBody,
 	getGain,
@@ -63,6 +67,51 @@ export function UpdateActions(self) {
 				const pack = Number(options.pack)
 				const muted = options.mode === 'toggle' ? !isPackMuted(state, pack) : options.mode === 'mute'
 				await self.send(muteBody(state, pack, muted, self.talkModes))
+			},
+		},
+
+		pack_talk_mode: {
+			name: 'Pack: set talk mode',
+			description:
+				'Talk & Listen, Listen Only, Talk, or Listen & PTT. Listen Only silences the mic (the same as mute).',
+			options: [
+				packOption,
+				{
+					type: 'dropdown',
+					id: 'mode',
+					label: 'Talk mode',
+					default: AUDIO_MODE.TALK_LISTEN,
+					choices: AUDIO_MODE_LABELS.map((label, id) => ({ id, label })),
+				},
+			],
+			callback: async ({ options }) => {
+				const state = await self.freshState()
+				await self.send(talkModeBody(state, Number(options.pack), Number(options.mode), self.talkModes))
+			},
+		},
+
+		route_all: {
+			name: 'Routing: all groups on / off',
+			description: 'Turns every group on or off for one input/output, or for all six at once.',
+			options: [
+				{
+					type: 'dropdown',
+					id: 'io',
+					label: 'Input/output',
+					default: 'all',
+					choices: [{ id: 'all', label: 'All inputs and outputs' }, ...ALL_IO],
+				},
+				modeOption(
+					[
+						{ id: 'on', label: 'All groups on' },
+						{ id: 'off', label: 'All groups off' },
+					],
+					'on',
+				),
+			],
+			callback: async ({ options }) => {
+				const keys = options.io === 'all' ? Object.keys(IO) : [options.io]
+				await self.send(routeAllBody(keys, options.mode === 'on'))
 			},
 		},
 

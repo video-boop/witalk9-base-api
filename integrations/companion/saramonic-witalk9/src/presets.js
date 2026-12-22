@@ -31,7 +31,7 @@ export function UpdatePresets(self) {
 	section('talk', 'Talk to one pack', 'Hold to talk privately to one pack')
 	section('calls', 'All-call and group calls', 'Hold to talk to everyone or to a group')
 	section('gain', 'Gain', 'Nudge gains up and down')
-	section('usb', 'USB routing', 'Toggle which groups feed the USB output to the computer')
+	section('usb', 'Routing', 'Toggle which groups feed the USB output to the computer, or route everything on/off')
 	section('scenes', 'Scenes', 'Recall saved scenes (save them first with the Scene: save action or WiTalkScene.ps1)')
 
 	const keep = { keep_leaders: true, keep: [] }
@@ -99,12 +99,17 @@ export function UpdatePresets(self) {
 		})
 		add('mic_kill', `mic_kill_${n}`, {
 			name: `Mic kill: pack ${n}`,
-			style: style(`$(${L}:pack_${n}_name)\\n$(${L}:pack_${n}_status)\\n$(${L}:pack_${n}_alert)`, DARK_GREEN),
+			style: {
+				...style(`$(${L}:pack_${n}_name)\\n$(${L}:pack_${n}_status)\\n$(${L}:pack_${n}_alert)`, DARK_GREEN),
+				size: '14',
+				alignment: 'center:top',
+			},
 			steps: [{ down: [{ actionId: 'pack_mute', options: { pack: n, mode: 'toggle' } }], up: [] }],
 			feedbacks: [
 				{ feedbackId: 'pack_muted', options: { pack: n }, style: { bgcolor: RED, color: WHITE } },
 				offline,
 				{ feedbackId: 'pack_alert', options: { pack: n, flash: true }, style: { bgcolor: ORANGE, color: BLACK } },
+				{ feedbackId: 'pack_meter', options: { pack: n, mode: 'both', position: 'bottom', size: 'small' } },
 			],
 		})
 		add('talk', `talk_${n}`, {
@@ -143,6 +148,20 @@ export function UpdatePresets(self) {
 				{ feedbackId: 'routed', options: { io: 'usb_out', group: g }, style: { bgcolor: DARK_GREEN, color: WHITE } },
 			],
 		})
+	}
+	for (const [io, short] of [
+		['all', 'ALL I/O'],
+		['usb_out', 'USB OUT'],
+		['usb_in', 'USB IN'],
+	]) {
+		for (const on of [true, false]) {
+			add('usb', `route_all_${io}_${on ? 'on' : 'off'}`, {
+				name: `Routing: ${short.toLowerCase()} all groups ${on ? 'on' : 'off'}`,
+				style: style(`${short}\\nALL ${on ? 'ON' : 'OFF'}`, on ? DARK_GREEN : 0x4d0000),
+				steps: [{ down: [{ actionId: 'route_all', options: { io, mode: on ? 'on' : 'off' } }], up: [] }],
+				feedbacks: [],
+			})
+		}
 	}
 	add('calls', 'talk_stop', {
 		name: 'Stop all talk',
